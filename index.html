@@ -1593,6 +1593,12 @@
       margin-top: 2px;
       display: inline-block;
     }
+    .cat-remaining {
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      margin-top: 2px;
+    }
     .surplus-banner {
       background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(59, 130, 246, 0.05));
       border: 1px solid rgba(16, 185, 129, 0.25);
@@ -2264,6 +2270,7 @@
                   <div class="cat-rupee font-mono" id="budgetNeedsRupees">₹37,500</div>
                   <div id="surplusTagNeeds" class="cat-surplus-tag hidden">+₹0 boost</div>
                   <div class="cat-spent font-mono" id="spentNeedsRatio">Spent ₹0 (0%)</div>
+                  <div class="cat-remaining font-mono" id="remainingNeedsRatio">₹37,500 left</div>
                 </div>
               </div>
 
@@ -2279,6 +2286,7 @@
                   <div class="cat-rupee font-mono" id="budgetWantsRupees">₹22,500</div>
                   <div id="surplusTagWants" class="cat-surplus-tag hidden">+₹0 boost</div>
                   <div class="cat-spent font-mono" id="spentWantsRatio">Spent ₹0 (0%)</div>
+                  <div class="cat-remaining font-mono" id="remainingWantsRatio">₹22,500 left</div>
                 </div>
               </div>
 
@@ -2293,16 +2301,24 @@
                 <div class="cat-amt">
                   <div class="cat-rupee font-mono" id="budgetSavingsRupees">₹15,000</div>
                   <div id="surplusTagSavings" class="cat-surplus-tag hidden">+₹0 boost</div>
+                  <div class="cat-spent font-mono" id="spentSavingsRatio">Saved ₹0 (0%)</div>
+                  <div class="cat-remaining font-mono" id="remainingSavingsRatio">₹15,000 left to save</div>
                   <button class="btn-text font-mono" onclick="switchTab('invest')" style="font-size:0.75rem;">Where to invest →</button>
                 </div>
               </div>
             </div>
 
-            <div style="margin-top:0.85rem; padding-top:0.75rem; border-top:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:0.75rem; color:var(--text-muted);">Have freelance or leftover cash?</span>
-              <button type="button" class="btn-text font-mono" onclick="openSurplusModal('rollover')" style="font-size:0.75rem; font-weight:700; color:var(--accent);">
-                + Pump Surplus →
-              </button>
+            <div style="margin-top:0.85rem; padding-top:0.75rem; border-top:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+              <span style="font-size:0.75rem; color:var(--text-muted);">Manage Extra Money / Surplus:</span>
+              <div style="display:flex; align-items:center; gap:0.5rem;">
+                <button type="button" class="btn-text font-mono" id="btnEditSurplusBucketsCard" onclick="openSurplusManagerModal()" style="font-size:0.75rem; font-weight:700; color:var(--accent);">
+                  ✎ Edit Surplus
+                </button>
+                <span style="color:var(--border-main);">|</span>
+                <button type="button" class="btn-text font-mono" onclick="openSurplusModal('rollover')" style="font-size:0.75rem; font-weight:700; color:var(--accent);">
+                  + Pump More →
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -4495,10 +4511,11 @@
       if (radioClean) radioClean.checked = userData.paydayMode !== 'rollover';
       if (radioRollover) radioRollover.checked = userData.paydayMode === 'rollover';
 
-      // Distinctive Surplus Booster Pill on Card 1
+      // Distinctive Surplus Booster Pill on Card 1 & Buckets Card
       const badgeWrap = document.getElementById('surplusBadgeContainer');
       const badgeVal = document.getElementById('surplusDisplayVal');
       const manageBtn = document.getElementById('btnManageSurplusCard');
+      const editSurplusBtn = document.getElementById('btnEditSurplusBucketsCard');
       if (badgeWrap && badgeVal) {
         if (totalSurplus > 0) {
           badgeWrap.classList.remove('hidden');
@@ -4507,6 +4524,13 @@
         } else {
           badgeWrap.classList.add('hidden');
           if (manageBtn) manageBtn.classList.add('hidden');
+        }
+      }
+      if (editSurplusBtn) {
+        if (activeInflows.length > 0) {
+          editSurplusBtn.classList.remove('hidden');
+        } else {
+          editSurplusBtn.classList.add('hidden');
         }
       }
 
@@ -4574,8 +4598,49 @@
 
       const needsSpentPct = Math.round((userData.spent.needs / Math.max(1, effectiveNeedsBudget)) * 100);
       const wantsSpentPct = Math.round((userData.spent.wants / Math.max(1, effectiveWantsBudget)) * 100);
+      const savingsSpentPct = Math.round((userData.spent.savings / Math.max(1, effectiveSavingsBudget)) * 100);
       document.getElementById('spentNeedsRatio').textContent = `Spent ₹${inrFormatter.format(userData.spent.needs)} (${needsSpentPct}%)`;
       document.getElementById('spentWantsRatio').textContent = `Spent ₹${inrFormatter.format(userData.spent.wants)} (${wantsSpentPct}%)`;
+      const spentSavingsEl = document.getElementById('spentSavingsRatio');
+      if (spentSavingsEl) spentSavingsEl.textContent = `Saved ₹${inrFormatter.format(userData.spent.savings)} (${savingsSpentPct}%)`;
+
+      // Money remaining in each of the 3 categories
+      const needsRemaining = effectiveNeedsBudget - userData.spent.needs;
+      const wantsRemaining = effectiveWantsBudget - userData.spent.wants;
+      const savingsRemaining = effectiveSavingsBudget - userData.spent.savings;
+
+      const remNeedsEl = document.getElementById('remainingNeedsRatio');
+      if (remNeedsEl) {
+        if (needsRemaining >= 0) {
+          remNeedsEl.textContent = `₹${inrFormatter.format(needsRemaining)} left`;
+          remNeedsEl.style.color = 'var(--cat-needs)';
+        } else {
+          remNeedsEl.textContent = `₹${inrFormatter.format(Math.abs(needsRemaining))} over budget`;
+          remNeedsEl.style.color = 'var(--danger)';
+        }
+      }
+
+      const remWantsEl = document.getElementById('remainingWantsRatio');
+      if (remWantsEl) {
+        if (wantsRemaining >= 0) {
+          remWantsEl.textContent = `₹${inrFormatter.format(wantsRemaining)} left`;
+          remWantsEl.style.color = 'var(--cat-wants)';
+        } else {
+          remWantsEl.textContent = `₹${inrFormatter.format(Math.abs(wantsRemaining))} over budget`;
+          remWantsEl.style.color = 'var(--danger)';
+        }
+      }
+
+      const remSavingsEl = document.getElementById('remainingSavingsRatio');
+      if (remSavingsEl) {
+        if (savingsRemaining > 0) {
+          remSavingsEl.textContent = `₹${inrFormatter.format(savingsRemaining)} left to save`;
+          remSavingsEl.style.color = 'var(--cat-savings)';
+        } else {
+          remSavingsEl.textContent = `Target reached! (₹${inrFormatter.format(userData.spent.savings)} saved)`;
+          remSavingsEl.style.color = 'var(--cat-savings)';
+        }
+      }
 
       // 3. Daily Cap & Progress (with Daily Boost from Surplus)
       const dailyCap = getDailyCap();
