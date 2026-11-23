@@ -2175,10 +2175,10 @@
         <div class="card" id="tourCardDailyCap">
           <div class="stat-label-row">
             <span>
-              Daily Allowance 
+              <span id="dailyCapTitleLabel">Daily Allowance</span>
               <span id="capModeBadge" style="font-size:0.65rem; padding:1px 5px; border-radius:4px; background:var(--bg-elevated); color:var(--accent);">Auto</span>
             </span>
-            <div style="display:flex; align-items:center; gap:0.4rem;">
+            <div id="capControlsWantsWrap" style="display:flex; align-items:center; gap:0.4rem;">
               <select id="capPeriodSelect" onchange="updateCapPeriod()" style="background:var(--bg-elevated); border:1px solid var(--border-main); color:var(--text-muted); font-size:0.72rem; border-radius:4px; padding:2px 4px; outline:none;">
                 <option value="today">Today</option>
                 <option value="weekend">Weekend (+50%)</option>
@@ -2187,6 +2187,21 @@
               </select>
               <button class="btn-text font-mono" onclick="openCapEditModal()" title="Edit daily limit" style="font-size:0.75rem;">✎ Edit</button>
             </div>
+            <div id="capControlsNeedsWrap" class="hidden" style="display:none; align-items:center; gap:0.4rem; font-size:0.72rem; color:var(--cat-needs); font-weight:600;">
+              <span>Essentials Pacing</span>
+            </div>
+          </div>
+
+          <!-- Bucket View Mode Toggle: Fun & Personal (Default) vs Bills & Needs Cap -->
+          <div class="view-mode-toggle" style="margin-top:0.45rem; margin-bottom:0.55rem; width:100%; display:flex;" role="tablist">
+            <button type="button" class="mode-pill active" id="btnDailyTabWants" onclick="setDailyCapBucket('wants')" style="flex:1; justify-content:center; padding:3px 6px; font-size:0.72rem;" title="Discretionary allowance (Fun &amp; Personal)">
+              <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--cat-wants);"></span>
+              <span>Fun Allowance</span>
+            </button>
+            <button type="button" class="mode-pill" id="btnDailyTabNeeds" onclick="setDailyCapBucket('needs')" style="flex:1; justify-content:center; padding:3px 6px; font-size:0.72rem;" title="Daily limit for essentials (Bills &amp; Groceries)">
+              <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--cat-needs);"></span>
+              <span>Bills &amp; Needs Cap</span>
+            </button>
           </div>
           
           <div class="stat-number font-mono" id="dailyCapDisplayVal">₹500</div>
@@ -3683,7 +3698,10 @@
       paydayDay: 1, // Default to 1st of month (IST)
       ratios: { needs: 0.50, wants: 0.30, savings: 0.20 },
       spent: { needs: 0, wants: 0, savings: 0 },
-      spentToday: 0,
+      spentToday: 0, // Daily spend for Fun & Personal (wants) only
+      spentTodayNeeds: 0, // Daily spend for Bills & Essentials (needs)
+      spentTodaySavings: 0, // Daily spend for Savings
+      dailyCapBucket: 'wants', // 'wants' (default daily fun allowance) | 'needs' (daily needs cap)
       capMode: 'today',
       useManualCap: false,
       manualCapAmount: 1000,
@@ -3712,6 +3730,7 @@
           capMode: userData.capMode,
           useManualCap: userData.useManualCap,
           manualCapAmount: userData.manualCapAmount,
+          dailyCapBucket: userData.dailyCapBucket || 'wants',
           inflows: userData.inflows || [],
           amountLeftOverride: userData.amountLeftOverride,
           amountLeftResetAt: userData.amountLeftResetAt,
@@ -3741,6 +3760,9 @@
             if (parsed.capMode) userData.capMode = parsed.capMode;
             if (parsed.useManualCap !== undefined) userData.useManualCap = !!parsed.useManualCap;
             if (typeof parsed.manualCapAmount === 'number') userData.manualCapAmount = parsed.manualCapAmount;
+            if (parsed.dailyCapBucket === 'needs' || parsed.dailyCapBucket === 'wants') {
+              userData.dailyCapBucket = parsed.dailyCapBucket;
+            }
             if (Array.isArray(parsed.inflows)) {
               userData.inflows = parsed.inflows;
             }
@@ -3927,6 +3949,7 @@
           if (d.amountLeftOverride !== undefined) userData.amountLeftOverride = d.amountLeftOverride;
           if (d.amountLeftResetAt) userData.amountLeftResetAt = d.amountLeftResetAt;
           if (d.amountLeftResetCycle) userData.amountLeftResetCycle = d.amountLeftResetCycle;
+          if (d.dailyCapBucket === 'needs' || d.dailyCapBucket === 'wants') userData.dailyCapBucket = d.dailyCapBucket;
           if (d.paydayMode) userData.paydayMode = d.paydayMode;
           if (d.lastSeenCycleKey) userData.lastSeenCycleKey = d.lastSeenCycleKey;
           saveLocalState();
@@ -4147,6 +4170,7 @@
           await setDoc(doc(db, "users", currentUser.uid), {
             salary: userData.salary,
             ratios: userData.ratios,
+            dailyCapBucket: userData.dailyCapBucket || 'wants',
             inflows: userData.inflows || [],
             amountLeftOverride: userData.amountLeftOverride,
             amountLeftResetAt: userData.amountLeftResetAt,
@@ -4287,6 +4311,8 @@
         userData.transactions = [];
         userData.spent = { needs: 0, wants: 0, savings: 0 };
         userData.spentToday = 0;
+        userData.spentTodayNeeds = 0;
+        userData.spentTodaySavings = 0;
 
         const now = new Date();
         const isTodayDate = (d) => d && d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
@@ -4310,7 +4336,13 @@
             userData.spent[cat] += amt;
           }
           if (isTodayDate(jsDate)) {
-            userData.spentToday += amt;
+            if (cat === 'wants') {
+              userData.spentToday += amt;
+            } else if (cat === 'needs') {
+              userData.spentTodayNeeds += amt;
+            } else if (cat === 'savings') {
+              userData.spentTodaySavings += amt;
+            }
           }
         });
 
@@ -4377,14 +4409,14 @@
 
       if (userData.amountLeftOverride !== null && userData.amountLeftOverride !== undefined) {
         const resetTime = userData.amountLeftResetAt ? new Date(userData.amountLeftResetAt).getTime() : 0;
-        const expensesAfterReset = userData.transactions.filter(tx => {
+        const wantsExpensesAfterReset = userData.transactions.filter(tx => {
           const txTime = tx.date instanceof Date ? tx.date.getTime() : new Date(tx.date).getTime();
-          return txTime >= resetTime && tx.cat !== 'savings';
+          return txTime >= resetTime && tx.cat === 'wants';
         }).reduce((sum, tx) => sum + tx.amount, 0);
 
-        const effectivePool = Math.max(0, userData.amountLeftOverride - expensesAfterReset);
         const wantsShare = userData.ratios.wants / (userData.ratios.needs + userData.ratios.wants || 0.8);
-        remainingWants = Math.max(0, Math.round(effectivePool * wantsShare));
+        const initialCalibratedWants = Math.round(userData.amountLeftOverride * wantsShare);
+        remainingWants = Math.max(0, initialCalibratedWants - wantsExpensesAfterReset);
       } else {
         const effSalary = (typeof userData.salary === 'number' && userData.salary > 0) ? userData.salary : 50000;
         const { surplusWantsDaily } = getSurplusTotals();
@@ -4399,6 +4431,39 @@
       else if (userData.capMode === 'rolling7') baseDaily *= 1.05;
 
       return Math.round(baseDaily);
+    }
+
+    // Dynamic Daily Needs Cap Calculation (Bills & Essentials)
+    function getDailyNeedsCap() {
+      const cycle = getCycleDates(userData.paydayDay);
+      let remainingNeeds = 0;
+
+      if (userData.amountLeftOverride !== null && userData.amountLeftOverride !== undefined) {
+        const resetTime = userData.amountLeftResetAt ? new Date(userData.amountLeftResetAt).getTime() : 0;
+        const needsExpensesAfterReset = userData.transactions.filter(tx => {
+          const txTime = tx.date instanceof Date ? tx.date.getTime() : new Date(tx.date).getTime();
+          return txTime >= resetTime && tx.cat === 'needs';
+        }).reduce((sum, tx) => sum + tx.amount, 0);
+
+        const needsShare = userData.ratios.needs / (userData.ratios.needs + userData.ratios.wants || 0.8);
+        const initialCalibratedNeeds = Math.round(userData.amountLeftOverride * needsShare);
+        remainingNeeds = Math.max(0, initialCalibratedNeeds - needsExpensesAfterReset);
+      } else {
+        const effSalary = (typeof userData.salary === 'number' && userData.salary > 0) ? userData.salary : 50000;
+        const { surplusNeeds } = getSurplusTotals();
+        const needsBudget = (effSalary * userData.ratios.needs) + surplusNeeds;
+        remainingNeeds = Math.max(0, needsBudget - userData.spent.needs);
+      }
+
+      const baseDaily = remainingNeeds / Math.max(1, cycle.daysLeft);
+      return Math.round(baseDaily);
+    }
+
+    function setDailyCapBucket(bucket) {
+      userData.dailyCapBucket = (bucket === 'needs') ? 'needs' : 'wants';
+      saveLocalState();
+      saveBudgetData();
+      refreshUI();
     }
 
     // Main UI Synchronization
@@ -4642,34 +4707,80 @@
         }
       }
 
-      // 3. Daily Cap & Progress (with Daily Boost from Surplus)
-      const dailyCap = getDailyCap();
-      document.getElementById('dailyCapDisplayVal').textContent = '₹' + inrFormatter.format(dailyCap);
-      document.getElementById('capModeBadge').textContent = userData.useManualCap ? 'Manual Fixed' : 'Dynamic Auto';
-      document.getElementById('spentTodayDisplayVal').textContent = '₹' + inrFormatter.format(userData.spentToday);
+      // 3. Daily Cap & Progress (with Daily Boost from Surplus & Bucket Mode Selector)
+      const isNeedsBucket = userData.dailyCapBucket === 'needs';
+      const btnWants = document.getElementById('btnDailyTabWants');
+      const btnNeeds = document.getElementById('btnDailyTabNeeds');
+      if (btnWants) btnWants.classList.toggle('active', !isNeedsBucket);
+      if (btnNeeds) btnNeeds.classList.toggle('active', isNeedsBucket);
 
-      const leftToday = Math.max(0, dailyCap - userData.spentToday);
+      const titleLabel = document.getElementById('dailyCapTitleLabel');
+      const badgeEl = document.getElementById('capModeBadge');
+      const wantsControls = document.getElementById('capControlsWantsWrap');
+      const needsControls = document.getElementById('capControlsNeedsWrap');
+
+      const dailyCap = getDailyCap();
+      const dailyNeedsCap = getDailyNeedsCap();
+
+      let currentCap = 0;
+      let currentSpentToday = 0;
+      let capThemeColor = 'var(--accent)';
+
+      if (isNeedsBucket) {
+        if (titleLabel) titleLabel.textContent = 'Daily Needs Cap';
+        if (badgeEl) {
+          badgeEl.textContent = 'Bills (50%)';
+          badgeEl.style.color = 'var(--cat-needs)';
+        }
+        if (wantsControls) wantsControls.style.display = 'none';
+        if (needsControls) needsControls.style.display = 'flex';
+
+        currentCap = dailyNeedsCap;
+        currentSpentToday = userData.spentTodayNeeds || 0;
+        capThemeColor = 'var(--cat-needs)';
+      } else {
+        if (titleLabel) titleLabel.textContent = 'Daily Allowance';
+        if (badgeEl) {
+          badgeEl.textContent = userData.useManualCap ? 'Manual Fixed' : 'Dynamic Auto';
+          badgeEl.style.color = 'var(--accent)';
+        }
+        if (wantsControls) wantsControls.style.display = 'flex';
+        if (needsControls) needsControls.style.display = 'none';
+
+        currentCap = dailyCap;
+        currentSpentToday = userData.spentToday || 0;
+        capThemeColor = 'var(--accent)';
+      }
+
+      document.getElementById('dailyCapDisplayVal').textContent = '₹' + inrFormatter.format(currentCap);
+      document.getElementById('spentTodayDisplayVal').textContent = '₹' + inrFormatter.format(currentSpentToday);
+
+      const currentLeftToday = Math.max(0, currentCap - currentSpentToday);
       const leftEl = document.getElementById('leftTodayDisplayVal');
-      leftEl.textContent = '₹' + inrFormatter.format(leftToday);
+      leftEl.textContent = '₹' + inrFormatter.format(currentLeftToday);
+      leftEl.style.color = capThemeColor;
 
       const dailyBoostRow = document.getElementById('surplusDailyBoostRow');
       const dailyBoostVal = document.getElementById('surplusDailyBoostVal');
       if (dailyBoostRow && dailyBoostVal) {
-        if (surplusWantsDaily > 0 && cycle.daysLeft > 0) {
+        if (!isNeedsBucket && surplusWantsDaily > 0 && cycle.daysLeft > 0) {
           dailyBoostRow.classList.remove('hidden');
           dailyBoostVal.textContent = inrFormatter.format(Math.round(surplusWantsDaily / Math.max(1, cycle.daysLeft)));
+        } else if (isNeedsBucket && surplusNeeds > 0 && cycle.daysLeft > 0) {
+          dailyBoostRow.classList.remove('hidden');
+          dailyBoostVal.textContent = inrFormatter.format(Math.round(surplusNeeds / Math.max(1, cycle.daysLeft)));
         } else {
           dailyBoostRow.classList.add('hidden');
         }
       }
 
-      const capProgress = Math.min(100, (userData.spentToday / Math.max(1, dailyCap)) * 100);
+      const capProgress = Math.min(100, (currentSpentToday / Math.max(1, currentCap)) * 100);
       const capBar = document.getElementById('capBarFill');
       capBar.style.width = capProgress + '%';
 
       if (capProgress > 90) capBar.style.backgroundColor = 'var(--danger)';
       else if (capProgress > 70) capBar.style.backgroundColor = 'var(--cat-wants)';
-      else capBar.style.backgroundColor = 'var(--accent)';
+      else capBar.style.backgroundColor = capThemeColor;
 
       // 4. Update Insights with boosted pool
       updateInsightsData(cycle, effectiveWantsBudget, safePool, dailyCap, totalAvailablePool);
@@ -5457,9 +5568,10 @@
       const paydayBadge = document.getElementById('calPaydayNumber');
       if (paydayBadge) paydayBadge.textContent = getOrdinal(userData.paydayDay);
       
-      const dailyCap = getDailyCap();
+      const isNeedsCalendar = userData.dailyCapBucket === 'needs';
+      const activeCap = isNeedsCalendar ? getDailyNeedsCap() : getDailyCap();
       const benchmarkEl = document.getElementById('calDailyBenchmarkDisplay');
-      if (benchmarkEl) benchmarkEl.textContent = '₹' + inrFormatter.format(dailyCap);
+      if (benchmarkEl) benchmarkEl.textContent = '₹' + inrFormatter.format(activeCap) + (isNeedsCalendar ? ' (Needs)' : ' (Fun)');
 
       const firstDayIndex = new Date(year, month, 1).getDay(); // 0 (Sun) - 6 (Sat)
       const totalDaysInMonth = new Date(year, month + 1, 0).getDate();
@@ -5486,8 +5598,9 @@
           return d && d.getFullYear() === year && d.getMonth() === month && d.getDate() === day;
         });
 
-        const daySpent = dayTxs.reduce((sum, tx) => sum + (tx.amount || 0), 0);
-        const isOverCap = daySpent > dailyCap;
+        const targetCat = isNeedsCalendar ? 'needs' : 'wants';
+        const daySpent = dayTxs.filter(tx => tx.cat === targetCat).reduce((sum, tx) => sum + (tx.amount || 0), 0);
+        const isOverCap = daySpent > activeCap;
 
         let statusClass = '';
         let badgeHtml = '';
@@ -5495,10 +5608,10 @@
         if (daySpent > 0) {
           if (isOverCap) {
             statusClass = 'status-over';
-            badgeHtml = `<div class="cal-cap-badge over" title="Cap Exhausted! Spent ₹${inrFormatter.format(daySpent)} against ₹${inrFormatter.format(dailyCap)} cap">🔴 ₹${Math.round(daySpent)} Over</div>`;
+            badgeHtml = `<div class="cal-cap-badge over" title="Cap Exhausted! Spent ₹${inrFormatter.format(daySpent)} against ₹${inrFormatter.format(activeCap)} ${isNeedsCalendar ? 'Needs' : 'Fun'} cap">🔴 ₹${Math.round(daySpent)} Over</div>`;
           } else {
             statusClass = 'status-safe';
-            badgeHtml = `<div class="cal-cap-badge safe" title="Within Safe Cap. Spent ₹${inrFormatter.format(daySpent)} of ₹${inrFormatter.format(dailyCap)}">🟢 ₹${Math.round(daySpent)} Safe</div>`;
+            badgeHtml = `<div class="cal-cap-badge safe" title="Within Safe Cap. Spent ₹${inrFormatter.format(daySpent)} of ₹${inrFormatter.format(activeCap)} ${isNeedsCalendar ? 'Needs' : 'Fun'} cap">🟢 ₹${Math.round(daySpent)} Safe</div>`;
           }
         } else if (isPastOrToday) {
           badgeHtml = `<div class="cal-cap-badge zero">⚪ ₹0 Spent</div>`;
@@ -6672,6 +6785,7 @@
     window.handlePwaModalCurtainClick = handlePwaModalCurtainClick;
 
     // Calendar & Passbook bindings
+    window.setDailyCapBucket = setDailyCapBucket;
     window.setLedgerViewMode = setLedgerViewMode;
     window.navigateCalendarMonth = navigateCalendarMonth;
     window.jumpCalendarToday = jumpCalendarToday;
