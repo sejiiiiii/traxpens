@@ -3824,9 +3824,9 @@
 
     // Helper: Calculate Custom Payday Cycle (Strictly synchronized to Indian Standard Time - Asia/Kolkata)
     // RULE:
-    //   • If today >= payday this month  → salary was received this month; cycle = payday(this month) → payday(next month)
-    //   • If today <  payday this month  → salary not yet received; cycle = 1st of this month → payday(this month)
-    //     This means: "My payday is the 7th" on Oct 1 shows Day 1 of 7 (6 days to go until Oct 7).
+    //   The cycle is ALWAYS from payday of the current cycle to payday of the next cycle:
+    //   • If today >= payday this month  → cycle = payday(this month) → payday(next month)
+    //   • If today <  payday this month  → cycle = payday(previous month) → payday(this month)
     function getCycleDates(paydayDay = 1) {
       // 1. Resolve current date & time in Indian Standard Time (IST, UTC+5:30)
       const now = new Date();
@@ -3859,10 +3859,12 @@
         const endDay        = Math.min(pDay, getDaysInMonth(nextMonthYear, nextMonth));
         nextPayday = new Date(nextMonthYear, nextMonth, endDay, 0, 0, 0, 0);
       } else {
-        // ── Salary not yet received (before payday this month) ──────────────
-        // Cycle: 1st of this month → payday(this month)
-        // e.g. Oct 1, payday = 7 → Day 1 of 7 (1 Oct to 7 Oct)
-        cycleStart = new Date(currentYear, currentMonth, 1, 0, 0, 0, 0);
+        // ── Between 1st of month and upcoming payday ────────────────────────
+        // Cycle continues from previous month's payday → this month's payday
+        const prevMonthYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+        const prevMonth     = currentMonth === 0 ? 11 : currentMonth - 1;
+        const startDay      = Math.min(pDay, getDaysInMonth(prevMonthYear, prevMonth));
+        cycleStart = new Date(prevMonthYear, prevMonth, startDay, 0, 0, 0, 0);
 
         const endDay = Math.min(pDay, getDaysInMonth(currentYear, currentMonth));
         nextPayday   = new Date(currentYear, currentMonth, endDay, 0, 0, 0, 0);
@@ -4360,7 +4362,6 @@
     }
 
     function getSurplusTotals() {
-      const currentKey = getCurrentCycleKey();
       let totalSurplus = 0;
       let surplusNeeds = 0;
       let surplusWants = 0;
@@ -4371,25 +4372,23 @@
       const eventLocks = [];
 
       (userData.inflows || []).forEach(item => {
-        // Active in current cycle
-        if (!item.cycleKey || item.cycleKey === currentKey) {
-          const n = Math.round(parseFloat(item.allocations?.needs) || 0);
-          const w = Math.round(parseFloat(item.allocations?.wants) || 0);
-          const s = Math.round(parseFloat(item.allocations?.savings) || 0);
-          surplusNeeds += n;
-          surplusWants += w;
-          surplusSavings += s;
+        // Always preserve all user-pumped surplus entries across month boundaries and payday changes
+        const n = Math.round(parseFloat(item.allocations?.needs) || 0);
+        const w = Math.round(parseFloat(item.allocations?.wants) || 0);
+        const s = Math.round(parseFloat(item.allocations?.savings) || 0);
+        surplusNeeds += n;
+        surplusWants += w;
+        surplusSavings += s;
 
-          if (item.pacingMode === 'event' && w > 0) {
-            surplusWantsEvent += w;
-            eventLocks.push({ name: item.eventLockName || item.name || 'Event Reserve', amount: w });
-          } else {
-            surplusWantsDaily += w;
-          }
-
-          totalSurplus += Math.round(parseFloat(item.amount) || (n + w + s));
-          activeInflows.push(item);
+        if (item.pacingMode === 'event' && w > 0) {
+          surplusWantsEvent += w;
+          eventLocks.push({ name: item.eventLockName || item.name || 'Event Reserve', amount: w });
+        } else {
+          surplusWantsDaily += w;
         }
+
+        totalSurplus += Math.round(parseFloat(item.amount) || (n + w + s));
+        activeInflows.push(item);
       });
 
       return { totalSurplus, surplusNeeds, surplusWants, surplusWantsDaily, surplusWantsEvent, surplusSavings, activeInflows, eventLocks };
@@ -4494,7 +4493,10 @@
           if (pSub) pSub.textContent = `Fresh monthly salary of ₹${inrFormatter.format(effSalary)} loaded. You can calibrate or reset this auto-increment anytime.`;
         }
       }
-      userData.lastSeenCycleKey = currentCycleKey;
+      if (userData.lastSeenCycleKey !== currentCycleKey) {
+        userData.lastSeenCycleKey = currentCycleKey;
+        saveLocalState();
+      }
 
       // 1. Cycle badges
       const cycleBadge = document.getElementById('cycleStatusBadge');
@@ -4547,16 +4549,10 @@
         }
       }
 
-      // Pre-payday notice on Card 1 (when today < payday date)
+      // Pre-payday notice on Card 1 (kept hidden: cycle always spans payday to payday)
       const prePaydayRow = document.getElementById('prePaydayNoticeRow');
-      const prePaydayDate = document.getElementById('prePaydayNoticeDate');
-      if (prePaydayRow && prePaydayDate) {
-        if (cycle.currentDay < cycle.pDay && !isCalibrated) {
-          prePaydayRow.classList.remove('hidden');
-          prePaydayDate.textContent = getOrdinal(userData.paydayDay || 1);
-        } else {
-          prePaydayRow.classList.add('hidden');
-        }
+      if (prePaydayRow) {
+        prePaydayRow.classList.add('hidden');
       }
 
       // Settings status badge & Revert button
