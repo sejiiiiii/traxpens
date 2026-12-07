@@ -3646,6 +3646,32 @@
     </div>
   </div>
 
+  <!-- 2-Touch Safe Expense Delete Confirmation Modal -->
+  <div id="deleteTxModal" class="modal-curtain hidden" onclick="handleDeleteTxCurtainClick(event)">
+    <div class="modal-card" style="max-width: 400px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+        <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--danger);">⚠️ Remove Expense?</h3>
+        <button class="btn-text" onclick="closeDeleteTxModal()" style="font-size: 1.25rem; line-height: 1;">&times;</button>
+      </div>
+      <p style="font-size: 0.84rem; color: var(--text-muted); line-height: 1.45; margin-bottom: 0.85rem;">
+        You tapped delete on this expense. Confirm below to permanently remove it and recalculate your bucket &amp; daily cap.
+      </p>
+      <div style="background: var(--bg-canvas); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.75rem; margin-bottom: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+          <strong id="deleteTxName" style="font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Expense</strong>
+          <span id="deleteTxAmount" class="font-mono" style="font-weight: 700; font-size: 0.98rem; color: var(--danger); flex-shrink: 0;">-₹0</span>
+        </div>
+        <div id="deleteTxMeta" class="font-mono" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">
+          Needs • Today
+        </div>
+      </div>
+      <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+        <button type="button" class="btn btn-outline" onclick="closeDeleteTxModal()">Keep Expense</button>
+        <button type="button" id="confirmDeleteTxBtn" class="btn" style="background: var(--danger); color: #fff; border: none;" onclick="confirmDeleteTransaction()">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Hidden Container for Native Browser Printing Fallback -->
   <div id="printPassbookContainer" class="hidden"></div>
 
@@ -6080,7 +6106,41 @@
       printContainer.classList.add('hidden');
     }
 
-    async function deleteTransaction(txId) {
+    let pendingDeleteTxId = null;
+
+    function deleteTransaction(txId) {
+      if (!currentUser || !txId) return;
+      const tx = (userData.transactions || []).find(t => t.id === txId);
+      pendingDeleteTxId = txId;
+
+      const nameEl = document.getElementById('deleteTxName');
+      const amtEl = document.getElementById('deleteTxAmount');
+      const metaEl = document.getElementById('deleteTxMeta');
+      if (nameEl) nameEl.textContent = tx ? tx.name : 'Expense Record';
+      if (amtEl) amtEl.textContent = tx ? `-₹${inrFormatter.format(tx.amount)}` : '';
+      if (metaEl) {
+        const catLabel = tx?.cat === 'wants' ? 'Wants' : (tx?.cat === 'savings' ? 'Savings' : 'Needs');
+        const dateLabel = tx?.date ? new Date(tx.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '';
+        metaEl.textContent = `${catLabel}${dateLabel ? ' • ' + dateLabel : ''}${tx?.time ? ' • ' + tx.time : ''}`;
+      }
+
+      const modal = document.getElementById('deleteTxModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeDeleteTxModal() {
+      pendingDeleteTxId = null;
+      const modal = document.getElementById('deleteTxModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function handleDeleteTxCurtainClick(e) {
+      if (e.target.id === 'deleteTxModal') closeDeleteTxModal();
+    }
+
+    async function confirmDeleteTransaction() {
+      const txId = pendingDeleteTxId;
+      closeDeleteTxModal();
       if (!currentUser || !txId) return;
       try {
         await deleteDoc(doc(db, "users", currentUser.uid, "transactions", txId));
@@ -6451,6 +6511,9 @@
     window.submitRecord = submitRecord;
     window.toggleTheme = toggleTheme;
     window.deleteTransaction = deleteTransaction;
+    window.closeDeleteTxModal = closeDeleteTxModal;
+    window.handleDeleteTxCurtainClick = handleDeleteTxCurtainClick;
+    window.confirmDeleteTransaction = confirmDeleteTransaction;
     window.openPaydayModal = openPaydayModal;
     window.closePaydayModal = closePaydayModal;
     window.handlePaydayCurtainClick = handlePaydayCurtainClick;
@@ -6978,6 +7041,7 @@
         closeSurplusModal();
         closeSurplusManagerModal();
         closeResetAmountModal();
+        closeDeleteTxModal();
       }
       if (isTourActive) {
         if (e.key === 'ArrowRight' || e.key === 'Enter') {
