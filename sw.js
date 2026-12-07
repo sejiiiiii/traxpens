@@ -1,5 +1,5 @@
 // Traxpens Service Worker (PWA)
-const CACHE_NAME = 'traxpens-cache-v13';
+const CACHE_NAME = 'traxpens-cache-v14';
 const CORE_ASSETS = [
   '/',
   '/index.html',
