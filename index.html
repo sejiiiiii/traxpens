@@ -2095,8 +2095,9 @@
             <div style="font-size:0.75rem; color:var(--text-muted);" id="paydayArrivalSubtitle">Your monthly salary has refreshed. You can calibrate or reset this auto-increment anytime.</div>
           </div>
         </div>
-        <div style="display:flex; gap:0.4rem; align-items:center;">
-          <button type="button" class="btn btn-primary btn-xs font-mono" onclick="openResetAmountModal('payday')">↺ Reset Amount Left</button>
+        <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+          <button type="button" id="btnPaydayPumpLeftover" class="btn btn-primary btn-xs font-mono hidden">⚡ Pump Leftover</button>
+          <button type="button" class="btn btn-outline btn-xs font-mono" onclick="openResetAmountModal('payday')">↺ Reset Amount Left</button>
           <button type="button" class="btn-text" onclick="dismissPaydayBanner()" style="font-size:0.75rem; color:var(--text-dim); padding:4px;" title="Dismiss">✕</button>
         </div>
       </div>
@@ -2921,20 +2922,27 @@
             Awaiting salary or want to prevent unspent cash from inflating into next month? Calibrate your amount left anytime, or configure how salary auto-increments when payday arrives.
           </p>
           <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:0.75rem; margin-bottom:0.85rem;">
-            <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.4rem; font-weight:600;">PAYDAY ROLLOVER RULE</div>
-            <div style="display:flex; flex-direction:column; gap:0.5rem; font-size:0.82rem;">
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.4rem; font-weight:600;">PAYDAY ROLLOVER &amp; SURPLUS RULE</div>
+            <div style="display:flex; flex-direction:column; gap:0.55rem; font-size:0.82rem;">
               <label style="display:flex; align-items:flex-start; gap:0.5rem; cursor:pointer;">
-                <input type="radio" name="paydayModeRadio" id="radioPaydayClean" value="clean" checked onchange="setPaydayRolloverMode('clean')" style="margin-top:2px;" />
+                <input type="radio" name="paydayModeRadio" id="radioPaydayAutoRollover" value="auto_rollover" onchange="setPaydayRolloverMode('auto_rollover')" style="margin-top:2px;" />
                 <div>
-                  <strong>Clean Reset on Payday (Recommended)</strong>
-                  <div style="font-size:0.72rem; color:var(--text-muted);">Starts fresh with exactly your monthly salary. Prevents having more than monthly salary.</div>
+                  <strong>Auto-Pump Leftover Surplus</strong>
+                  <div style="font-size:0.72rem; color:var(--text-muted);">Resets expense buckets to ₹0 every payday and automatically pumps last cycle's unspent leftover into your surplus.</div>
                 </div>
               </label>
               <label style="display:flex; align-items:flex-start; gap:0.5rem; cursor:pointer;">
-                <input type="radio" name="paydayModeRadio" id="radioPaydayRollover" value="rollover" onchange="setPaydayRolloverMode('rollover')" style="margin-top:2px;" />
+                <input type="radio" name="paydayModeRadio" id="radioPaydayManual" value="manual" checked onchange="setPaydayRolloverMode('manual')" style="margin-top:2px;" />
                 <div>
-                  <strong>Carry Over Leftover Cash</strong>
-                  <div style="font-size:0.72rem; color:var(--text-muted);">Rolls over unspent cash from previous cycle as extra surplus.</div>
+                  <strong>Manual Pump / Prompt on Payday (Recommended)</strong>
+                  <div style="font-size:0.72rem; color:var(--text-muted);">Resets expense buckets to ₹0 on payday and lets you pump last cycle's leftover with one click or manually anytime.</div>
+                </div>
+              </label>
+              <label style="display:flex; align-items:flex-start; gap:0.5rem; cursor:pointer;">
+                <input type="radio" name="paydayModeRadio" id="radioPaydayClean" value="clean" onchange="setPaydayRolloverMode('clean')" style="margin-top:2px;" />
+                <div>
+                  <strong>Clean Reset on Payday</strong>
+                  <div style="font-size:0.72rem; color:var(--text-muted);">Resets expense buckets to ₹0 and starts fresh with only your monthly salary (manual surplus pump still available anytime).</div>
                 </div>
               </label>
             </div>
@@ -3712,8 +3720,9 @@
       amountLeftOverride: null, // Custom amount left calibration (number or null)
       amountLeftResetAt: null, // Timestamp of when amount was reset
       amountLeftResetCycle: null, // Cycle key when amount was reset
-      paydayMode: 'clean', // 'clean' (fresh salary reset on payday) | 'rollover' (carryover)
-      lastSeenCycleKey: null // Track payday transitions
+      paydayMode: 'manual', // 'auto_rollover' | 'manual' | 'clean'
+      lastSeenCycleKey: null, // Track payday transitions
+      lastAutoRolloverCycleKey: null // Prevent duplicate auto-rollover per cycle
     };
 
     let currentUser = null;
@@ -3735,8 +3744,9 @@
           amountLeftOverride: userData.amountLeftOverride,
           amountLeftResetAt: userData.amountLeftResetAt,
           amountLeftResetCycle: userData.amountLeftResetCycle,
-          paydayMode: userData.paydayMode || 'clean',
-          lastSeenCycleKey: userData.lastSeenCycleKey
+          paydayMode: userData.paydayMode || 'manual',
+          lastSeenCycleKey: userData.lastSeenCycleKey,
+          lastAutoRolloverCycleKey: userData.lastAutoRolloverCycleKey || null
         }));
       } catch (e) {}
     }
@@ -3771,6 +3781,7 @@
             if (parsed.amountLeftResetCycle) userData.amountLeftResetCycle = parsed.amountLeftResetCycle;
             if (parsed.paydayMode) userData.paydayMode = parsed.paydayMode;
             if (parsed.lastSeenCycleKey) userData.lastSeenCycleKey = parsed.lastSeenCycleKey;
+            if (parsed.lastAutoRolloverCycleKey) userData.lastAutoRolloverCycleKey = parsed.lastAutoRolloverCycleKey;
           }
         }
         const customPayday = localStorage.getItem('traxpens_payday_custom');
@@ -3954,6 +3965,7 @@
           if (d.dailyCapBucket === 'needs' || d.dailyCapBucket === 'wants') userData.dailyCapBucket = d.dailyCapBucket;
           if (d.paydayMode) userData.paydayMode = d.paydayMode;
           if (d.lastSeenCycleKey) userData.lastSeenCycleKey = d.lastSeenCycleKey;
+          if (d.lastAutoRolloverCycleKey) userData.lastAutoRolloverCycleKey = d.lastAutoRolloverCycleKey;
           saveLocalState();
         } else {
           // New user initial profile
@@ -3969,8 +3981,9 @@
             amountLeftOverride: userData.amountLeftOverride || null,
             amountLeftResetAt: userData.amountLeftResetAt || null,
             amountLeftResetCycle: userData.amountLeftResetCycle || null,
-            paydayMode: userData.paydayMode || 'clean',
+            paydayMode: userData.paydayMode || 'manual',
             lastSeenCycleKey: userData.lastSeenCycleKey || null,
+            lastAutoRolloverCycleKey: userData.lastAutoRolloverCycleKey || null,
             createdAt: serverTimestamp()
           });
           saveLocalState();
@@ -4177,8 +4190,9 @@
             amountLeftOverride: userData.amountLeftOverride,
             amountLeftResetAt: userData.amountLeftResetAt,
             amountLeftResetCycle: userData.amountLeftResetCycle,
-            paydayMode: userData.paydayMode || 'clean',
-            lastSeenCycleKey: userData.lastSeenCycleKey
+            paydayMode: userData.paydayMode || 'manual',
+            lastSeenCycleKey: userData.lastSeenCycleKey,
+            lastAutoRolloverCycleKey: userData.lastAutoRolloverCycleKey || null
           }, { merge: true });
         } catch (err) {
           console.error("Save error:", err);
@@ -4305,19 +4319,99 @@
       }
     }
 
+    function getIstTodayParts() {
+      const now = new Date();
+      try {
+        const istStr = now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
+        const d = new Date(istStr);
+        return { year: d.getFullYear(), month: d.getMonth(), date: d.getDate() };
+      } catch (e) {
+        return { year: now.getFullYear(), month: now.getMonth(), date: now.getDate() };
+      }
+    }
+
+    function recalculateCycleSpent(cycle = getCycleDates(userData.paydayDay || 1)) {
+      userData.spent = { needs: 0, wants: 0, savings: 0 };
+      userData.spentToday = 0;
+      userData.spentTodayNeeds = 0;
+      userData.spentTodaySavings = 0;
+
+      const cycleStartMs = cycle.cycleStart.getTime();
+      const nextPaydayMs = cycle.nextPayday.getTime();
+      const todayIst = getIstTodayParts();
+
+      (userData.transactions || []).forEach((tx) => {
+        const jsDate = tx.date instanceof Date ? tx.date : new Date(tx.date);
+        const txMs = jsDate.getTime();
+        const cat = tx.cat || 'needs';
+        const amt = parseFloat(tx.amount) || 0;
+
+        // Only count transactions within the active payday cycle for the 3 expense buckets
+        if (txMs >= cycleStartMs && txMs < nextPaydayMs) {
+          if (userData.spent[cat] !== undefined) {
+            userData.spent[cat] += amt;
+          }
+        }
+
+        // Daily cap tracking for today (IST)
+        let txIst = jsDate;
+        try {
+          txIst = new Date(jsDate.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+        } catch (e) {}
+        if (
+          txIst.getDate() === todayIst.date &&
+          txIst.getMonth() === todayIst.month &&
+          txIst.getFullYear() === todayIst.year
+        ) {
+          if (cat === 'wants') userData.spentToday += amt;
+          else if (cat === 'needs') userData.spentTodayNeeds += amt;
+          else if (cat === 'savings') userData.spentTodaySavings += amt;
+        }
+      });
+    }
+
+    function getPreviousCycleLeftover(cycle = getCycleDates(userData.paydayDay || 1)) {
+      const start = cycle.cycleStart;
+      const startYear = start.getFullYear();
+      const startMonth = start.getMonth();
+      const prevYear = startMonth === 0 ? startYear - 1 : startYear;
+      const prevMonth = startMonth === 0 ? 11 : startMonth - 1;
+      const prevDaysInMonth = new Date(prevYear, prevMonth + 1, 0).getDate();
+      const prevStartDay = Math.min(cycle.pDay || 1, prevDaysInMonth);
+      const prevCycleStart = new Date(prevYear, prevMonth, prevStartDay, 0, 0, 0, 0);
+
+      const prevStartMs = prevCycleStart.getTime();
+      const currStartMs = start.getTime();
+
+      let prevSpentNeedsWants = 0;
+      let prevTxCount = 0;
+
+      (userData.transactions || []).forEach((tx) => {
+        const jsDate = tx.date instanceof Date ? tx.date : new Date(tx.date);
+        const txMs = jsDate.getTime();
+        if (txMs >= prevStartMs && txMs < currStartMs) {
+          prevTxCount++;
+          if (tx.cat !== 'savings') {
+            prevSpentNeedsWants += (parseFloat(tx.amount) || 0);
+          }
+        }
+      });
+
+      if (prevTxCount === 0) {
+        return { leftover: 0, hasPrevData: false, prevSpent: 0 };
+      }
+
+      const effSalary = (typeof userData.salary === 'number' && userData.salary > 0) ? userData.salary : 50000;
+      const leftover = Math.max(0, Math.round(effSalary - prevSpentNeedsWants));
+      return { leftover, hasPrevData: true, prevSpent: Math.round(prevSpentNeedsWants) };
+    }
+
     function listenToTransactions(uid) {
       if (unsubscribeTx) unsubscribeTx();
       const q = query(collection(db, "users", uid, "transactions"), orderBy("createdAt", "desc"));
 
       unsubscribeTx = onSnapshot(q, (snapshot) => {
         userData.transactions = [];
-        userData.spent = { needs: 0, wants: 0, savings: 0 };
-        userData.spentToday = 0;
-        userData.spentTodayNeeds = 0;
-        userData.spentTodaySavings = 0;
-
-        const now = new Date();
-        const isTodayDate = (d) => d && d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
 
         snapshot.forEach((docItem) => {
           const item = docItem.data();
@@ -4333,21 +4427,9 @@
             time: jsDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             date: jsDate
           });
-
-          if (userData.spent[cat] !== undefined) {
-            userData.spent[cat] += amt;
-          }
-          if (isTodayDate(jsDate)) {
-            if (cat === 'wants') {
-              userData.spentToday += amt;
-            } else if (cat === 'needs') {
-              userData.spentTodayNeeds += amt;
-            } else if (cat === 'savings') {
-              userData.spentTodaySavings += amt;
-            }
-          }
         });
 
+        recalculateCycleSpent();
         refreshUI();
       }, (err) => console.warn("Snapshot error:", err));
     }
@@ -4469,34 +4551,83 @@
     function refreshUI() {
       const effSalary = (typeof userData.salary === 'number' && userData.salary > 0) ? userData.salary : 50000;
       const cycle = getCycleDates(userData.paydayDay || 1);
-      const { totalSurplus, surplusNeeds, surplusWants, surplusWantsDaily, surplusWantsEvent, surplusSavings, activeInflows, eventLocks } = getSurplusTotals();
+      recalculateCycleSpent(cycle);
+      const effectiveMode = (userData.paydayMode === 'rollover' || userData.paydayMode === 'auto_rollover')
+        ? 'auto_rollover'
+        : (userData.paydayMode === 'clean' ? 'clean' : 'manual');
 
-      // 0. Payday Cycle Transition & Auto-Increment Protection
+      // 0. Payday Cycle Transition, Bucket Reset & Surplus Rollover Handling
       const currentCycleKey = getCurrentCycleKey();
+      const prevInfo = getPreviousCycleLeftover(cycle);
+      let didAutoPump = false;
+
       if (userData.lastSeenCycleKey && userData.lastSeenCycleKey !== currentCycleKey) {
-        if (userData.paydayMode === 'clean') {
-          // Clean Payday Reset: clears pre-payday calibration and resets to fresh monthly salary
-          if (userData.amountLeftResetCycle && userData.amountLeftResetCycle !== currentCycleKey) {
-            userData.amountLeftOverride = null;
-            userData.amountLeftResetAt = null;
-            userData.amountLeftResetCycle = null;
-          }
+        // Clear previous cycle's manual calibration so new payday starts fresh
+        if (userData.amountLeftResetCycle && userData.amountLeftResetCycle !== currentCycleKey) {
+          userData.amountLeftOverride = null;
+          userData.amountLeftResetAt = null;
+          userData.amountLeftResetCycle = null;
         }
-        // Show payday arrival banner
+
+        // Auto-pump leftover surplus if user chose 'auto_rollover'
+        const autoId = 'inf_auto_' + currentCycleKey;
+        const alreadyAutoPumped =
+          userData.lastAutoRolloverCycleKey === currentCycleKey ||
+          (userData.inflows || []).some(x => x.id === autoId);
+
+        if (effectiveMode === 'auto_rollover' && prevInfo.leftover > 0 && !alreadyAutoPumped) {
+          const nwTotal = (userData.ratios.needs || 0.5) + (userData.ratios.wants || 0.3) || 0.8;
+          const autoNeeds = Math.round(prevInfo.leftover * ((userData.ratios.needs || 0.5) / nwTotal));
+          const autoWants = Math.max(0, prevInfo.leftover - autoNeeds);
+          userData.inflows = userData.inflows || [];
+          userData.inflows.unshift({
+            id: autoId,
+            name: 'Previous Cycle Leftover (Auto)',
+            sourceType: 'rollover',
+            amount: prevInfo.leftover,
+            pacingMode: 'daily',
+            eventLockName: null,
+            allocations: { needs: autoNeeds, wants: autoWants, savings: 0 },
+            createdAt: new Date().toISOString(),
+            cycleKey: currentCycleKey
+          });
+          userData.lastAutoRolloverCycleKey = currentCycleKey;
+          didAutoPump = true;
+          saveLocalState();
+          saveBudgetData();
+        }
+
+        // Show payday arrival banner with leftover pump option
         const isPaydayDismissed = sessionStorage.getItem('traxpens_dismiss_payday_' + currentCycleKey) === 'true';
         const paydayBanner = document.getElementById('paydayArrivalBanner');
         if (paydayBanner && !isPaydayDismissed) {
           paydayBanner.classList.remove('hidden');
           const pTitle = document.getElementById('paydayArrivalTitle');
           const pSub = document.getElementById('paydayArrivalSubtitle');
+          const pPumpBtn = document.getElementById('btnPaydayPumpLeftover');
           if (pTitle) pTitle.textContent = `New Payday Cycle Active (${getOrdinal(userData.paydayDay || 1)})!`;
-          if (pSub) pSub.textContent = `Fresh monthly salary of ₹${inrFormatter.format(effSalary)} loaded. You can calibrate or reset this auto-increment anytime.`;
+          if (didAutoPump) {
+            if (pSub) pSub.textContent = `Expense buckets reset to ₹0 and ₹${inrFormatter.format(prevInfo.leftover)} leftover from last cycle was auto-pumped into your surplus.`;
+            if (pPumpBtn) pPumpBtn.classList.add('hidden');
+          } else if (prevInfo.leftover > 0) {
+            if (pSub) pSub.textContent = `Expense buckets reset to ₹0. You had ₹${inrFormatter.format(prevInfo.leftover)} leftover last cycle — pump it into surplus or start fresh.`;
+            if (pPumpBtn) {
+              pPumpBtn.classList.remove('hidden');
+              pPumpBtn.textContent = `⚡ Pump ₹${inrFormatter.format(prevInfo.leftover)} Leftover`;
+              pPumpBtn.onclick = () => openSurplusModal('rollover', null, prevInfo.leftover);
+            }
+          } else {
+            if (pSub) pSub.textContent = `Fresh monthly salary of ₹${inrFormatter.format(effSalary)} loaded and expense buckets reset to ₹0.`;
+            if (pPumpBtn) pPumpBtn.classList.add('hidden');
+          }
         }
       }
       if (userData.lastSeenCycleKey !== currentCycleKey) {
         userData.lastSeenCycleKey = currentCycleKey;
         saveLocalState();
       }
+
+      const { totalSurplus, surplusNeeds, surplusWants, surplusWantsDaily, surplusWantsEvent, surplusSavings, activeInflows, eventLocks } = getSurplusTotals();
 
       // 1. Cycle badges
       const cycleBadge = document.getElementById('cycleStatusBadge');
@@ -4566,11 +4697,13 @@
         settingsBtnRevert.classList.toggle('hidden', !isCalibrated);
       }
 
-      // Radio buttons in Settings
+      // Radio buttons in Settings (3 modes: auto_rollover, manual, clean)
+      const radioAutoRollover = document.getElementById('radioPaydayAutoRollover');
+      const radioManual = document.getElementById('radioPaydayManual');
       const radioClean = document.getElementById('radioPaydayClean');
-      const radioRollover = document.getElementById('radioPaydayRollover');
-      if (radioClean) radioClean.checked = userData.paydayMode !== 'rollover';
-      if (radioRollover) radioRollover.checked = userData.paydayMode === 'rollover';
+      if (radioAutoRollover) radioAutoRollover.checked = effectiveMode === 'auto_rollover';
+      if (radioManual) radioManual.checked = effectiveMode === 'manual';
+      if (radioClean) radioClean.checked = effectiveMode === 'clean';
 
       // Distinctive Surplus Booster Pill on Card 1 & Buckets Card
       const badgeWrap = document.getElementById('surplusBadgeContainer');
@@ -4832,7 +4965,8 @@
         if (revertBtn) revertBtn.classList.add('hidden');
       }
 
-      document.getElementById('resetModalAutoFreshOnPayday').checked = userData.paydayMode !== 'rollover';
+      document.getElementById('resetModalAutoFreshOnPayday').checked =
+        (userData.paydayMode !== 'rollover' && userData.paydayMode !== 'auto_rollover');
 
       updateResetModalPreview();
       modal.classList.remove('hidden');
@@ -4890,7 +5024,13 @@
       userData.amountLeftOverride = val;
       userData.amountLeftResetAt = new Date().toISOString();
       userData.amountLeftResetCycle = getCurrentCycleKey();
-      userData.paydayMode = isClean ? 'clean' : 'rollover';
+      if (isClean) {
+        if (userData.paydayMode === 'rollover' || userData.paydayMode === 'auto_rollover') {
+          userData.paydayMode = 'manual';
+        }
+      } else {
+        userData.paydayMode = 'auto_rollover';
+      }
 
       saveLocalState();
       saveBudgetData();
@@ -4946,7 +5086,7 @@
       return '⚡';
     }
 
-    function openSurplusModal(sourceType = 'rollover', editId = null) {
+    function openSurplusModal(sourceType = 'rollover', editId = null, prefillAmount = null) {
       editingSurplusId = editId;
       const modal = document.getElementById('surplusModal');
       if (!modal) return;
@@ -4989,6 +5129,10 @@
         toggleSurplusEventLock(false);
         document.getElementById('surplusEventLockName').value = '';
         selectSurplusSource(currentSurplusSource, true);
+        if (prefillAmount !== null && prefillAmount > 0) {
+          document.getElementById('surplusAmountInput').value = Math.round(prefillAmount);
+          document.getElementById('surplusTitleInput').value = 'Previous Cycle Leftover';
+        }
         selectSurplusPreset('wants');
       }
 
