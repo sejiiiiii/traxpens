@@ -640,6 +640,128 @@
       background: var(--danger-soft);
     }
 
+    /* Ledger Search & Date Grouping */
+    .ledger-search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg-input);
+      border: 1px solid var(--border-main);
+      border-radius: var(--radius-sm);
+      padding: 0.45rem 0.65rem;
+      margin-bottom: 0.85rem;
+      transition: border-color 0.15s;
+    }
+    .ledger-search-wrap:focus-within {
+      border-color: var(--accent);
+    }
+    .ledger-search-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-size: 0.85rem;
+      font-family: var(--font-sans);
+    }
+    .ledger-search-input::placeholder {
+      color: var(--text-dim);
+    }
+    .ledger-search-input::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .ledger-search-clear {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-main);
+      color: var(--text-muted);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+    .ledger-search-clear:hover {
+      color: var(--text-main);
+      border-color: var(--text-muted);
+    }
+    .ledger-search-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      padding: 0.45rem 0.65rem;
+      margin-bottom: 0.75rem;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .ledger-sort-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-main);
+      color: var(--text-main);
+      border-radius: 4px;
+      padding: 0.2rem 0.5rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--font-mono);
+    }
+    .ledger-sort-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .tx-date-group {
+      margin-bottom: 0.85rem;
+    }
+    .tx-date-group:last-child {
+      margin-bottom: 0;
+    }
+    .tx-date-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.45rem 0.6rem;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.15rem;
+    }
+    .tx-date-header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-width: 0;
+    }
+    .tx-date-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .tx-date-header-right {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tx-date-group .tx-item:last-child {
+      border-bottom: none;
+    }
+
     /* ==========================================================================
        5. INSIGHTS SECTION STYLES
        ========================================================================== */
@@ -2352,6 +2474,24 @@
                 <button class="filter-btn" onclick="setLedgerFilter('savings', this)">Savings</button>
               </div>
             </div>
+
+            <div class="ledger-search-wrap">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-dim); flex-shrink:0;" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="search"
+                id="ledgerSearchInput"
+                class="ledger-search-input"
+                placeholder="Search expense (e.g. Petrol)..."
+                oninput="handleLedgerSearch(this.value)"
+                autocomplete="off"
+                aria-label="Search expenses"
+              />
+              <button type="button" id="ledgerSearchClearBtn" class="ledger-search-clear hidden" onclick="clearLedgerSearch()" title="Clear search">✕</button>
+            </div>
+            <div id="ledgerSearchMeta" class="ledger-search-meta hidden"></div>
 
             <div class="tx-list" id="ledgerRowsContainer">
               <div style="padding: 2rem 1rem; text-align: center; color: var(--text-dim); font-size: 0.85rem;">
@@ -5633,50 +5773,202 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
-    function renderLedger() {
-      const container = document.getElementById('ledgerRowsContainer');
-      container.innerHTML = '';
+    let ledgerSearchQuery = '';
+    let ledgerSortOrder = 'desc'; // 'desc' (newest first) | 'asc' (oldest first)
 
-      const filtered = userData.transactions.filter(item => {
-        if (userData.filter === 'all') return true;
-        return item.cat === userData.filter;
+    function getTxDateObj(tx) {
+      if (!tx || !tx.date) return null;
+      if (tx.date instanceof Date) return isNaN(tx.date.getTime()) ? null : tx.date;
+      const parsed = new Date(tx.date);
+      return isNaN(parsed.getTime()) ? null : parsed;
+    }
+
+    function getDateGroupKey(dateObj) {
+      if (!dateObj) return 'unknown';
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatLedgerDateHeader(dateObj) {
+      if (!dateObj) return 'Unknown Date';
+      const now = new Date();
+      const todayKey = getDateGroupKey(now);
+      const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      const yesterdayKey = getDateGroupKey(yesterday);
+      const key = getDateGroupKey(dateObj);
+
+      const dateStr = dateObj.toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
       });
 
+      if (key === todayKey) return `Today · ${dateStr}`;
+      if (key === yesterdayKey) return `Yesterday · ${dateStr}`;
+
+      const weekday = dateObj.toLocaleDateString('en-IN', { weekday: 'short' });
+      return `${weekday}, ${dateStr}`;
+    }
+
+    function handleLedgerSearch(val) {
+      ledgerSearchQuery = val || '';
+      const clearBtn = document.getElementById('ledgerSearchClearBtn');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', ledgerSearchQuery.length === 0);
+      }
+      renderLedger();
+    }
+
+    function clearLedgerSearch() {
+      ledgerSearchQuery = '';
+      const input = document.getElementById('ledgerSearchInput');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      const clearBtn = document.getElementById('ledgerSearchClearBtn');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      renderLedger();
+    }
+
+    function toggleLedgerSortOrder() {
+      ledgerSortOrder = ledgerSortOrder === 'desc' ? 'asc' : 'desc';
+      renderLedger();
+    }
+
+    function renderLedger() {
+      const container = document.getElementById('ledgerRowsContainer');
+      const metaEl = document.getElementById('ledgerSearchMeta');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const query = ledgerSearchQuery.trim().toLowerCase();
+
+      const filtered = userData.transactions.filter(item => {
+        if (userData.filter !== 'all' && item.cat !== userData.filter) return false;
+        if (query) {
+          const name = (item.name || '').toLowerCase();
+          if (!name.includes(query)) return false;
+        }
+        return true;
+      });
+
+      // Sort by date (newest first by default, or oldest first when toggled)
+      filtered.sort((a, b) => {
+        const da = getTxDateObj(a);
+        const db = getTxDateObj(b);
+        const ta = da ? da.getTime() : 0;
+        const tb = db ? db.getTime() : 0;
+        return ledgerSortOrder === 'asc' ? ta - tb : tb - ta;
+      });
+
+      if (metaEl) {
+        if (query) {
+          const searchTotal = filtered.reduce((sum, tx) => sum + (tx.amount || 0), 0);
+          const sortLabel = ledgerSortOrder === 'desc' ? 'Newest ↓' : 'Oldest ↑';
+          metaEl.classList.remove('hidden');
+          metaEl.innerHTML = `
+            <span>Found <strong>${filtered.length}</strong> ${filtered.length === 1 ? 'record' : 'records'} for "<strong>${escapeHtml(ledgerSearchQuery.trim())}</strong>" · Total: <strong class="font-mono">-₹${inrFormatter.format(searchTotal)}</strong></span>
+            <button type="button" class="ledger-sort-btn" onclick="toggleLedgerSortOrder()" title="Toggle date sort order">Sort: ${sortLabel}</button>
+          `;
+        } else {
+          metaEl.classList.add('hidden');
+          metaEl.innerHTML = '';
+        }
+      }
+
       if (filtered.length === 0) {
-        container.innerHTML = '<div style="padding:2rem 1rem; text-align:center; color:var(--text-dim); font-size:0.85rem;">No transactions in this filter. Tap "+ Record Expense" to log one.</div>';
+        if (query) {
+          container.innerHTML = `
+            <div style="padding:2rem 1rem; text-align:center; color:var(--text-dim); font-size:0.85rem;">
+              No expenses matching "<strong>${escapeHtml(ledgerSearchQuery.trim())}</strong>" in this filter.
+              <div style="margin-top:0.65rem;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="clearLedgerSearch()">Clear Search</button>
+              </div>
+            </div>
+          `;
+        } else {
+          container.innerHTML = '<div style="padding:2rem 1rem; text-align:center; color:var(--text-dim); font-size:0.85rem;">No transactions in this filter. Tap "+ Record Expense" to log one.</div>';
+        }
         return;
       }
 
+      // Group transactions by calendar date while preserving sorted order
+      const groups = [];
+      const groupMap = new Map();
+
       filtered.forEach(tx => {
-        const item = document.createElement('div');
-        item.className = 'tx-item';
-
-        let catColor = 'var(--cat-needs)';
-        let catLabel = 'Needs';
-        if (tx.cat === 'wants') {
-          catColor = 'var(--cat-wants)';
-          catLabel = 'Wants';
-        } else if (tx.cat === 'savings') {
-          catColor = 'var(--cat-savings)';
-          catLabel = 'Savings';
+        const dObj = getTxDateObj(tx);
+        const key = getDateGroupKey(dObj);
+        let group = groupMap.get(key);
+        if (!group) {
+          group = { key, dateObj: dObj, items: [], total: 0 };
+          groupMap.set(key, group);
+          groups.push(group);
         }
+        group.items.push(tx);
+        group.total += (tx.amount || 0);
+      });
 
-        item.innerHTML = `
-          <div style="min-width:0; display:flex; align-items:center; gap:0.5rem;">
-            <div>
-              <div style="font-weight:600; font-size:0.9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(tx.name)}</div>
-              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
-                <span class="tx-tag font-mono" style="color:${catColor};">${catLabel}</span>
-                <span>${tx.time}</span>
+      groups.forEach(group => {
+        const groupEl = document.createElement('div');
+        groupEl.className = 'tx-date-group';
+
+        const headerEl = document.createElement('div');
+        headerEl.className = 'tx-date-header';
+        const itemCountLabel = group.items.length === 1 ? '1 item' : `${group.items.length} items`;
+        headerEl.innerHTML = `
+          <div class="tx-date-header-left">
+            <span class="tx-date-dot" aria-hidden="true"></span>
+            <span>${escapeHtml(formatLedgerDateHeader(group.dateObj))}</span>
+          </div>
+          <div class="tx-date-header-right">${itemCountLabel} · -₹${inrFormatter.format(group.total)}</div>
+        `;
+        groupEl.appendChild(headerEl);
+
+        const shortDateStr = group.dateObj
+          ? group.dateObj.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+          : '';
+
+        group.items.forEach(tx => {
+          const item = document.createElement('div');
+          item.className = 'tx-item';
+
+          let catColor = 'var(--cat-needs)';
+          let catLabel = 'Needs';
+          if (tx.cat === 'wants') {
+            catColor = 'var(--cat-wants)';
+            catLabel = 'Wants';
+          } else if (tx.cat === 'savings') {
+            catColor = 'var(--cat-savings)';
+            catLabel = 'Savings';
+          }
+
+          const timeMeta = query && shortDateStr
+            ? `${shortDateStr} · ${tx.time || ''}`
+            : (tx.time || '');
+
+          item.innerHTML = `
+            <div style="min-width:0; display:flex; align-items:center; gap:0.5rem;">
+              <div style="min-width:0;">
+                <div style="font-weight:600; font-size:0.9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(tx.name)}</div>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
+                  <span class="tx-tag font-mono" style="color:${catColor};">${catLabel}</span>
+                  <span>${escapeHtml(timeMeta)}</span>
+                </div>
               </div>
             </div>
-          </div>
-          <div style="display:flex; align-items:center; flex-shrink:0;">
-            <span class="font-mono" style="font-weight:700; font-size:0.95rem;">-₹${inrFormatter.format(tx.amount)}</span>
-            <button class="tx-delete-btn" onclick="deleteTransaction('${tx.id}')" title="Delete record">✕</button>
-          </div>
-        `;
-        container.appendChild(item);
+            <div style="display:flex; align-items:center; flex-shrink:0;">
+              <span class="font-mono" style="font-weight:700; font-size:0.95rem;">-₹${inrFormatter.format(tx.amount)}</span>
+              <button class="tx-delete-btn" onclick="deleteTransaction('${tx.id}')" title="Delete record">✕</button>
+            </div>
+          `;
+          groupEl.appendChild(item);
+        });
+
+        container.appendChild(groupEl);
       });
     }
 
@@ -6502,6 +6794,9 @@
     window.handleAuthSubmit = handleAuthSubmit;
     window.handleLogout = handleLogout;
     window.setLedgerFilter = setLedgerFilter;
+    window.handleLedgerSearch = handleLedgerSearch;
+    window.clearLedgerSearch = clearLedgerSearch;
+    window.toggleLedgerSortOrder = toggleLedgerSortOrder;
     window.updateCapPeriod = updateCapPeriod;
     window.openQuickLogModal = openQuickLogModal;
     window.closeQuickLogModal = closeQuickLogModal;
