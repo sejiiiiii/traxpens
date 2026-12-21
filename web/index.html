@@ -823,72 +823,222 @@
     }
 
     /* ==========================================================================
-       5. INSIGHTS SECTION STYLES
+       5. INSIGHTS (WRAPPED BRIEFER & BREAKDOWN) STYLES
        ========================================================================== */
-    .insights-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 1.5rem;
+    .insights-wrapped-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-main);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 24px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
 
-    .health-gauge-box {
+    .wrapped-progress-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .wrapped-progress-seg {
+      flex: 1;
+      height: 3px;
+      background: var(--bg-elevated);
+      border-radius: 2px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: background-color 0.2s var(--ease);
+    }
+
+    .wrapped-progress-seg.seen {
+      background: var(--text-dim);
+    }
+
+    .wrapped-progress-seg.active {
+      background: var(--accent);
+    }
+
+    .wrapped-slide-body {
+      min-height: 156px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      animation: slideUp 0.25s var(--ease);
+    }
+
+    .wrapped-kicker {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent);
+    }
+
+    .wrapped-headline {
+      font-size: 24px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+
+    @media (max-width: 768px) {
+      .wrapped-headline {
+        font-size: 20px;
+      }
+    }
+
+    .wrapped-stat-hero {
+      font-size: 32px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-mono);
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .wrapped-subtext {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      max-width: 64ch;
+    }
+
+    .wrapped-controls {
       display: flex;
       align-items: center;
-      gap: 1.25rem;
-      padding: 1.15rem 1.25rem;
-      background: var(--bg-canvas);
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 16px;
+      margin-top: 16px;
+      border-top: 1px solid var(--border-subtle);
     }
 
-    .health-score-circle {
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .insight-rank-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .insight-rank-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .insight-rank-row:last-child {
+      border-bottom: none;
+    }
+
+    .insight-rank-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .insight-rank-bar-track {
+      height: 4px;
+      background: var(--bg-elevated);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .insight-rank-bar-fill {
+      height: 100%;
+      background: var(--text-muted);
+      border-radius: 2px;
+      transition: width 0.3s var(--ease);
+    }
+
+    .insight-rank-row.is-top .insight-rank-bar-fill {
+      background: var(--accent);
+    }
+
+    .dow-chart {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      align-items: end;
+      height: 120px;
+      padding-top: 16px;
+    }
+
+    .dow-col {
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      background: var(--bg-surface);
-      border: 3px solid var(--accent);
-      flex-shrink: 0;
+      gap: 6px;
+      height: 100%;
+      justify-content: flex-end;
     }
 
-    .health-score-val {
-      font-size: 24px;
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-      line-height: 1;
-      color: var(--accent);
+    .dow-bar-wrap {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .dow-bar {
+      width: 100%;
+      max-width: 28px;
+      min-height: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px 4px 0 0;
+      transition: height 0.3s var(--ease);
+    }
+
+    .dow-bar.is-peak {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .dow-label {
+      font-size: 11px;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .compare-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 12px;
     }
 
     .insights-metrics-table {
       display: flex;
       flex-direction: column;
-      margin-top: 1rem;
+      margin-top: 12px;
     }
 
     .metric-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.85rem;
-      padding: 0.65rem 0.25rem;
+      font-size: 13px;
+      padding: 10px 4px;
       border-bottom: 1px solid var(--border-subtle);
     }
 
     .metric-row:last-child {
       border-bottom: none;
-    }
-
-    .smart-tip-card {
-      background: var(--bg-canvas);
-      border-left: 3px solid var(--accent);
-      padding: 0.85rem 1rem;
-      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-      font-size: 0.85rem;
-      line-height: 1.5;
-      margin-top: 1rem;
     }
 
     /* ==========================================================================
@@ -2287,12 +2437,8 @@
           <span>Dashboard</span>
         </button>
         <button class="nav-tab-btn" id="deskTabInsights" onclick="switchTab('insights')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-          <span>Spending Trends</span>
-        </button>
-        <button class="nav-tab-btn" id="deskTabEmi" onclick="switchTab('emi')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4m-2-2v4m7-2h3"/></svg>
-          <span>Can I Afford This?</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg>
+          <span>Insights</span>
         </button>
         <button class="nav-tab-btn" id="deskTabInvest" onclick="switchTab('invest')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
@@ -2672,210 +2818,134 @@
     </div>
 
     <!-- ========================================================================
-         VIEW 2: SPENDING REPORT (Trends & Projections)
+         VIEW 2: SPENDING INSIGHTS (Wrapped Briefer & Label Intelligence)
          ======================================================================== -->
     <div id="viewTabInsights" class="hidden">
-      
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+
+      <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
         <div>
-          <h2 style="font-size:1.35rem; font-weight:700;">Spending Report</h2>
-          <p style="font-size:0.85rem; color:var(--text-muted); margin-top:2px;">Real-time pacing and month-end financial forecast.</p>
+          <h2 style="font-size:24px; font-weight:500; letter-spacing:-0.01em;">Spending Insights</h2>
+          <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">Plain-English patterns derived from your expense labels and payday cycles.</p>
         </div>
-        <button class="btn btn-outline btn-sm" onclick="refreshUI()">Refresh</button>
+        <div class="view-mode-toggle" role="tablist" aria-label="Insights timeframe">
+          <button type="button" class="mode-pill active" id="insRangeCycle" onclick="setInsightsRange('cycle')">This Cycle</button>
+          <button type="button" class="mode-pill" id="insRangePrev" onclick="setInsightsRange('prev')">Last Cycle</button>
+          <button type="button" class="mode-pill" id="insRangeAll" onclick="setInsightsRange('all')">All Time</button>
+        </div>
       </div>
 
+      <!-- 1. Wrapped-Style Story Card Deck -->
+      <div class="insights-wrapped-card" id="insightsWrappedDeck">
+        <div class="wrapped-progress-row" id="wrappedProgressRow" role="tablist" aria-label="Story progress">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="wrapped-slide-body" id="wrappedSlideBody">
+          <div class="wrapped-kicker" id="wrappedKicker">Your cycle story</div>
+          <div>
+            <div class="wrapped-headline" id="wrappedHeadline">Log a few expenses to unlock your spending story</div>
+            <div class="wrapped-stat-hero" id="wrappedHeroStat" style="margin-top:12px;">₹0</div>
+          </div>
+          <div class="wrapped-subtext" id="wrappedSubtext">Once you record expenses with labels like Swiggy, Metro, or Chai, Traxpens will summarize where your money goes and how this cycle compares to your last one.</div>
+        </div>
+
+        <div class="wrapped-controls">
+          <span class="font-mono" style="font-size:12px; color:var(--text-dim);" id="wrappedCounter">1 / 1</span>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" id="wrappedPrevBtn" onclick="stepWrappedSlide(-1)">Prev</button>
+            <button type="button" class="btn btn-primary btn-sm" id="wrappedNextBtn" onclick="stepWrappedSlide(1)">Next →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Scannable Breakdown Grid -->
       <div class="insights-grid">
-        
-        <!-- Health Score & Burn Rate -->
+
+        <!-- Card A: Same-Period Cycle Comparison -->
         <div class="card">
-          <div style="font-weight:700; font-size:0.95rem; margin-bottom:1.25rem;">Current Pacing</div>
-          
-          <div class="health-gauge-box">
-            <div class="health-score-circle">
-              <span class="health-score-val font-mono" id="insightHealthScore">88</span>
-              <span style="font-size:0.58rem; color:var(--text-dim); text-transform:uppercase;">/ 100</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span style="font-weight:500; font-size:15px;">Same-day cycle check</span>
+            <span class="font-mono text-dim" style="font-size:12px;" id="insCompareDayTag">Day 1</span>
+          </div>
+          <p style="font-size:12px; color:var(--text-muted);" id="insCompareSummary">Comparing what you have left today vs the exact same day last cycle.</p>
+
+          <div class="compare-grid">
+            <div class="compare-box">
+              <div style="font-size:12px; color:var(--text-muted);">Left this cycle</div>
+              <div class="font-mono" style="font-size:20px; font-weight:500; margin-top:4px; color:var(--accent);" id="insCompareCurrLeft">₹0</div>
+              <div class="font-mono" style="font-size:11px; color:var(--text-dim); margin-top:4px;" id="insCompareCurrSpent">Spent ₹0</div>
             </div>
-            <div>
-              <div style="font-weight:700; font-size:1rem;" id="insightHealthLabel">Optimal Pacing</div>
-              <div style="font-size:0.8rem; color:var(--text-muted); margin-top:3px;" id="insightHealthDesc">
-                Spending safely within your daily allowance.
-              </div>
+            <div class="compare-box">
+              <div style="font-size:12px; color:var(--text-muted);">Left same day last cycle</div>
+              <div class="font-mono" style="font-size:20px; font-weight:500; margin-top:4px;" id="insComparePrevLeft">—</div>
+              <div class="font-mono" style="font-size:11px; color:var(--text-dim); margin-top:4px;" id="insComparePrevSpent">No prior data</div>
             </div>
           </div>
 
-          <div class="insights-metrics-table">
+          <div class="insights-metrics-table" style="margin-top:16px;">
             <div class="metric-row">
-              <span class="text-muted"><strong>Daily average:</strong></span>
-              <strong class="font-mono" id="insightAvgDailySpend">₹0 / day</strong>
+              <span style="color:var(--text-muted);">Difference in money left</span>
+              <strong class="font-mono" style="font-weight:500;" id="insCompareDelta">—</strong>
             </div>
             <div class="metric-row">
-              <span class="text-muted"><strong>Safe limit:</strong></span>
-              <strong class="font-mono" id="insightTargetDailyCap">₹850 / day</strong>
+              <span style="color:var(--text-muted);">Average daily spend</span>
+              <strong class="font-mono" style="font-weight:500;" id="insAvgDailyVal">₹0 / day</strong>
             </div>
             <div class="metric-row">
-              <span class="text-muted"><strong>Burn velocity:</strong></span>
-              <strong class="font-mono" id="insightBurnVelocity" style="color:var(--accent);">0.82x (Safe)</strong>
-            </div>
-            <div class="metric-row">
-              <span class="text-muted"><strong>Cycle progress:</strong></span>
-              <strong class="font-mono" id="insightCycleProgress">Day 12 of 30 (40%)</strong>
+              <span style="color:var(--text-muted);">Bills vs Fun vs Savings</span>
+              <strong class="font-mono" style="font-weight:500;" id="insBucketMixVal">0% / 0% / 0%</strong>
             </div>
           </div>
         </div>
 
-        <!-- Month-End Projections -->
+        <!-- Card B: Top Expense Labels -->
         <div class="card">
-          <div style="font-weight:700; font-size:0.95rem; margin-bottom:1.25rem;">End of Month Forecast</div>
-          
-          <div class="insights-metrics-table">
-            <div class="metric-row">
-              <span class="text-muted"><strong>Spent so far:</strong></span>
-              <strong class="font-mono" id="insightTotalSpent">₹0</strong>
-            </div>
-            <div class="metric-row">
-              <span class="text-muted"><strong>Projected outflow:</strong></span>
-              <strong class="font-mono" id="insightProjectedOutflow">₹0</strong>
-            </div>
-            <div class="metric-row">
-              <span class="text-muted"><strong>Projected surplus:</strong></span>
-              <strong class="font-mono" style="color:var(--accent); font-size:1.05rem;" id="insightProjectedSurplus">₹0</strong>
-            </div>
-            <div class="metric-row">
-              <span class="text-muted"><strong>Savings status:</strong></span>
-              <strong class="font-mono" id="insightSavingsTargetPreserved">100% Intact</strong>
-            </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span style="font-weight:500; font-size:15px;">Where most money went</span>
+            <span class="font-mono text-dim" style="font-size:12px;" id="insTopLabelsCount">0 labels</span>
           </div>
-
-          <!-- Dynamic Smart Advice -->
-          <div class="smart-tip-card" id="insightSmartAdvice">
-            <strong>Tip:</strong> Your current spending pace will leave you with an estimated surplus at payday.
+          <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">Ranked by total spend from the exact labels you entered.</p>
+          <div class="insight-rank-list" id="insTopLabelsList">
+            <div style="padding:24px 0; text-align:center; color:var(--text-dim); font-size:13px;">No expenses recorded in this timeframe.</div>
           </div>
         </div>
 
-      </div>
-
-    </div>
-
-    <!-- ========================================================================
-         VIEW 3: EMI AFFORDABILITY CHECKER
-         ======================================================================== -->
-    <div id="viewTabEmi" class="hidden">
-      
-      <div style="margin-bottom:1.5rem;">
-        <h2 style="font-size:1.35rem; font-weight:700;">Can I Afford This?</h2>
-        <p style="font-size:0.85rem; color:var(--text-muted); margin-top:2px;">
-          Simulate monthly instalment impact on your daily lifestyle before swiping.
-        </p>
-      </div>
-
-      <div class="emi-simulator-grid">
-        
-        <!-- Left Column: Input Configuration -->
+        <!-- Card C: Smart Keyword Groups & Habits -->
         <div class="card">
-          <div style="font-weight:700; font-size:1rem; margin-bottom:1rem;">Purchase Details</div>
-          
-          <!-- Quick Preset Chips -->
-          <label class="form-label">Popular items</label>
-          <div class="quick-chips" style="margin-top:4px;">
-            <span class="chip" onclick="fillEmiPreset('Sony PlayStation 5 (Disc Edition)', 54990)">PS5 Disc (₹54,990)</span>
-            <span class="chip" onclick="fillEmiPreset('Sony PS5 Digital Edition', 44990)">PS5 Digital (₹44,990)</span>
-            <span class="chip" onclick="fillEmiPreset('Apple iPhone 15 / 16', 69900)">iPhone (₹69,900)</span>
-            <span class="chip" onclick="fillEmiPreset('Gaming / Work Laptop', 58000)">Laptop (₹58,000)</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span style="font-weight:500; font-size:15px;">Spending clusters &amp; habits</span>
+            <span class="font-mono text-dim" style="font-size:12px;" id="insTopHabitTag">—</span>
           </div>
-
-          <div class="form-group">
-            <label class="form-label">Product Name</label>
-            <input type="text" id="emiItemName" class="input" value="Sony PlayStation 5" oninput="calculateEmiVerdict()" />
-          </div>
-
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem;">
-            <div class="form-group">
-              <label class="form-label">Price (₹)</label>
-              <input type="number" id="emiItemPrice" class="input font-mono" value="44990" min="1000" step="500" oninput="calculateEmiVerdict()" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Down Payment (₹)</label>
-              <input type="number" id="emiDownPayment" class="input font-mono" value="0" min="0" step="1000" oninput="calculateEmiVerdict()" />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Payment Scheme</label>
-            <select id="emiSchemeSelect" class="input" onchange="calculateEmiVerdict()" style="font-size:0.85rem;">
-              <option value="nocost">0% No-Cost EMI (Amazon & Flipkart)</option>
-              <option value="paylater">Pay Later / Snapmint (No credit card needed)</option>
-              <option value="standard">Standard Card EMI (14% annual interest)</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Tenure (Months)</label>
-            <div class="tenure-pill-group">
-              <button type="button" class="tenure-pill" data-months="3" onclick="selectEmiTenure(3)">3 Mo</button>
-              <button type="button" class="tenure-pill selected" data-months="6" onclick="selectEmiTenure(6)">6 Mo (Recommended)</button>
-              <button type="button" class="tenure-pill" data-months="9" onclick="selectEmiTenure(9)">9 Mo</button>
-              <button type="button" class="tenure-pill" data-months="12" onclick="selectEmiTenure(12)">12 Mo</button>
-              <button type="button" class="tenure-pill" data-months="18" onclick="selectEmiTenure(18)">18 Mo</button>
-            </div>
-          </div>
-
-          <!-- Beginner Guide Tip -->
-          <div class="info-callout" style="margin-top:1rem;">
-            <strong>No credit card?</strong> Use <strong>Amazon/Flipkart Pay Later</strong> for digital approval with PAN, or select 6-month zero-interest plans.
+          <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">Similar labels grouped automatically (e.g. Swiggy + Zomato under Food Delivery).</p>
+          <div class="insight-rank-list" id="insClusterList">
+            <div style="padding:24px 0; text-align:center; color:var(--text-dim); font-size:13px;">No clusters to show yet.</div>
           </div>
         </div>
 
-        <!-- Right Column: The Verdict & No-Suffocation Plan -->
-        <div>
-          <!-- Dynamic Verdict Card -->
-          <div id="emiVerdictBox" class="verdict-banner verdict-green">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span id="emiVerdictBadge" style="font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:var(--radius-pill); text-transform:uppercase; background:rgba(0,0,0,0.15);">
-                Green Light
-              </span>
-              <span class="font-mono text-dim" style="font-size:0.75rem;">Calculated vs ₹<span id="emiVerdictSalaryRef">—</span> Salary</span>
-            </div>
-            <h3 style="font-size:1.3rem; font-weight:800; margin:0.5rem 0 0.35rem;" id="emiVerdictTitle">Safe & Breathable Plan</h3>
-            <p style="font-size:0.85rem; line-height:1.45;" id="emiVerdictSummary">
-              Monthly instalment fits safely inside your fun budget without suffocating your daily routine.
-            </p>
+        <!-- Card D: Day-of-Week & Time-of-Day Patterns -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span style="font-weight:500; font-size:15px;">When you spend the most</span>
+            <span class="font-mono text-dim" style="font-size:12px;" id="insPeakDayTag">—</span>
+          </div>
+          <p style="font-size:12px; color:var(--text-muted);" id="insTimingNarrative">Day-of-week and time-of-day rhythm across your logged expenses.</p>
+
+          <div class="dow-chart" id="insDowChart" aria-label="Spend by day of week">
+            <!-- Populated dynamically -->
           </div>
 
-          <!-- Financial Breakdown Card -->
-          <div class="card">
-            <div style="font-weight:700; font-size:0.95rem; margin-bottom:1.25rem;">Budget Impact Breakdown</div>
-            
-            <div class="insights-metrics-table">
-              <div class="metric-row">
-                <span class="text-muted"><strong>Monthly instalment:</strong></span>
-                <strong class="font-mono" style="font-size:1.15rem; color:var(--accent);" id="emiMonthlyAmt">₹7,498 / mo</strong>
-              </div>
-              <div class="metric-row">
-                <span class="text-muted"><strong>Amount financed:</strong></span>
-                <strong class="font-mono" id="emiPrincipalFinanced">₹44,990</strong>
-              </div>
-              <div class="metric-row">
-                <span class="text-muted"><strong>Interest cost:</strong></span>
-                <strong class="font-mono" id="emiInterestTotal">₹0 (No-Cost)</strong>
-              </div>
-              <div class="metric-row">
-                <span class="text-muted"><strong>Fun budget share:</strong></span>
-                <strong class="font-mono" id="emiWantsSharePct">33% of fun budget</strong>
-              </div>
-              <div class="metric-row">
-                <span class="text-muted"><strong>Daily limit impact:</strong></span>
-                <strong class="font-mono" style="color:var(--danger);" id="emiDailyReduction">-₹250 / day</strong>
-              </div>
-              <div class="metric-row">
-                <span class="text-muted"><strong>Adjusted daily limit:</strong></span>
-                <strong class="font-mono" style="color:var(--accent); font-size:1.05rem;" id="emiNewDailyCap">₹600 / day</strong>
-              </div>
+          <div class="insights-metrics-table" style="margin-top:16px;">
+            <div class="metric-row">
+              <span style="color:var(--text-muted);">Weekday vs Weekend</span>
+              <strong class="font-mono" style="font-weight:500;" id="insWeekendSplitVal">—</strong>
             </div>
-
-            <!-- Tailored No-Suffocation Plan -->
-            <div class="smart-tip-card" id="emiSmartPlanCard" style="margin-top:1.25rem;">
-              <strong>Recommendation:</strong><br>
-              <span id="emiWorkablePlanText">Pick 6 months. Adjust discretionary daily spending by ₹250/day. Essential bills and 20% savings stay intact.</span>
+            <div class="metric-row">
+              <span style="color:var(--text-muted);">Peak time of day</span>
+              <strong class="font-mono" style="font-weight:500;" id="insPeakTimeVal">—</strong>
+            </div>
+            <div class="metric-row">
+              <span style="color:var(--text-muted);">Most repeated expense</span>
+              <strong class="font-mono" style="font-weight:500;" id="insMostFrequentVal">—</strong>
             </div>
           </div>
         </div>
@@ -3274,12 +3344,8 @@
       <span>Home</span>
     </button>
     <button class="mobile-nav-item" id="mobTabInsights" onclick="switchTab('insights')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-      <span>Report</span>
-    </button>
-    <button class="mobile-nav-item" id="mobTabEmi" onclick="switchTab('emi')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4m-2-2v4m7-2h3"/></svg>
-      <span>EMI Check</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg>
+      <span>Insights</span>
     </button>
     <button class="mobile-nav-item" id="mobTabInvest" onclick="switchTab('invest')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
@@ -5782,58 +5848,375 @@
       } catch (e) {}
     }
 
+    let insightsRange = 'cycle'; // 'cycle' | 'prev' | 'all'
+    let wrappedSlides = [];
+    let wrappedSlideIdx = 0;
+
+    function setInsightsRange(range) {
+      insightsRange = range;
+      ['cycle', 'prev', 'all'].forEach(r => {
+        const btn = document.getElementById('insRange' + r.charAt(0).toUpperCase() + r.slice(1));
+        if (btn) btn.classList.toggle('active', r === range);
+      });
+      wrappedSlideIdx = 0;
+      refreshUI();
+    }
+
+    function stepWrappedSlide(delta) {
+      if (!wrappedSlides.length) return;
+      wrappedSlideIdx = (wrappedSlideIdx + delta + wrappedSlides.length) % wrappedSlides.length;
+      renderWrappedSlide();
+    }
+
+    function goToWrappedSlide(idx) {
+      if (idx < 0 || idx >= wrappedSlides.length) return;
+      wrappedSlideIdx = idx;
+      renderWrappedSlide();
+    }
+
+    function renderWrappedSlide() {
+      const progressRow = document.getElementById('wrappedProgressRow');
+      const kickerEl = document.getElementById('wrappedKicker');
+      const headlineEl = document.getElementById('wrappedHeadline');
+      const statEl = document.getElementById('wrappedHeroStat');
+      const subtextEl = document.getElementById('wrappedSubtext');
+      const counterEl = document.getElementById('wrappedCounter');
+      const prevBtn = document.getElementById('wrappedPrevBtn');
+      const nextBtn = document.getElementById('wrappedNextBtn');
+      if (!progressRow || !kickerEl || !headlineEl || !statEl || !subtextEl) return;
+
+      if (!wrappedSlides.length) {
+        progressRow.innerHTML = '<div class="wrapped-progress-seg active"></div>';
+        counterEl.textContent = '1 / 1';
+        if (prevBtn) prevBtn.disabled = true;
+        if (nextBtn) nextBtn.disabled = true;
+        return;
+      }
+
+      progressRow.innerHTML = wrappedSlides.map((_, idx) => {
+        const cls = idx === wrappedSlideIdx ? 'active' : (idx < wrappedSlideIdx ? 'seen' : '');
+        return `<div class="wrapped-progress-seg ${cls}" onclick="goToWrappedSlide(${idx})" title="Slide ${idx + 1}"></div>`;
+      }).join('');
+
+      const slide = wrappedSlides[wrappedSlideIdx];
+      kickerEl.textContent = slide.kicker;
+      headlineEl.textContent = slide.headline;
+      statEl.textContent = slide.heroStat;
+      statEl.style.color = slide.accent ? 'var(--accent)' : 'var(--text-main)';
+      subtextEl.textContent = slide.subtext;
+      counterEl.textContent = `${wrappedSlideIdx + 1} / ${wrappedSlides.length}`;
+      if (prevBtn) prevBtn.disabled = wrappedSlides.length <= 1;
+      if (nextBtn) {
+        nextBtn.disabled = wrappedSlides.length <= 1;
+        nextBtn.textContent = wrappedSlideIdx === wrappedSlides.length - 1 ? 'Restart ↺' : 'Next →';
+      }
+    }
+
+    function classifyExpenseLabel(label, cat) {
+      const s = (label || '').toLowerCase();
+      if (/(swiggy|zomato|eatclub|magicpin|eatsure|dominos|pizza|burger|kfc|mcdonald|biryani|lunch|dinner|breakfast|food|meal|tiffin|mess|canteen)/.test(s)) return 'Food & Dining';
+      if (/(zepto|blinkit|instamart|bigbasket|dmart|grocer|milk|veg|fruit|supermarket|kirana|ration)/.test(s)) return 'Groceries & Quick Commerce';
+      if (/(chai|tea|coffee|starbucks|cafe|third wave|blue tokai|bakery|snack|samosa|juice)/.test(s)) return 'Tea, Coffee & Snacks';
+      if (/(uber|ola|rapido|metro|auto|cab|bus|train|irctc|flight|petrol|diesel|fuel|parking|toll|commute)/.test(s)) return 'Commute & Fuel';
+      if (/(rent|maintenance|electricity|bescom|water|wifi|broadband|jio|airtel|vi|recharge|gas|bill|emi|loan|insurance)/.test(s)) return 'Bills, Rent & Utilities';
+      if (/(netflix|spotify|prime|hotstar|youtube|apple|icloud|subscription|chatgpt|claude|gym|cult)/.test(s)) return 'Subscriptions & Fitness';
+      if (/(amazon|flipkart|myntra|ajio|nykaa|zara|uniqlo|mall|shop|clothes|shoes|electronics)/.test(s)) return 'Shopping';
+      if (/(movie|pvr|inox|bookmyshow|concert|game|steam|playstation|bar|pub|party|trip|travel|hotel)/.test(s)) return 'Outings & Entertainment';
+      if (/(pharmacy|med|doctor|hospital|apollo|1mg|pharmeasy|clinic|health)/.test(s)) return 'Health & Medical';
+      if (cat === 'savings') return 'Savings & Investments';
+      return 'Other Expenses';
+    }
+
+    function getPreviousCycleWindow(cycle) {
+      const start = new Date(cycle.cycleStart.getTime());
+      const pDay = Math.min(31, Math.max(1, parseInt(userData.paydayDate, 10) || 1));
+      const prevMonth = start.getMonth() - 1;
+      const prevYear = prevMonth < 0 ? start.getFullYear() - 1 : start.getFullYear();
+      const normMonth = (prevMonth + 12) % 12;
+      const daysInPrevMonth = new Date(prevYear, normMonth + 1, 0).getDate();
+      const prevStart = new Date(prevYear, normMonth, Math.min(pDay, daysInPrevMonth), 0, 0, 0, 0);
+      const prevEnd = new Date(start.getTime() - 1);
+      const totalDays = Math.max(1, Math.round((start.getTime() - prevStart.getTime()) / 86400000));
+      return { prevStart, prevEnd, totalDays };
+    }
+
+    function escHtmlSafe(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     function updateInsightsData(cycle, wantsBudget, safePool, dailyCap) {
-      const totalSpent = userData.spent.needs + userData.spent.wants;
-      const avgDaily = cycle.elapsedDays > 0 ? Math.round(totalSpent / cycle.elapsedDays) : 0;
-      const projectedOutflow = totalSpent + (avgDaily * cycle.daysLeft);
-      const projectedSurplus = Math.max(0, userData.salary - projectedOutflow);
+      const allTx = Array.isArray(userData.transactions) ? userData.transactions : [];
+      const prevWin = getPreviousCycleWindow(cycle);
 
-      document.getElementById('insightTotalSpent').textContent = '₹' + inrFormatter.format(totalSpent);
-      document.getElementById('insightAvgDailySpend').textContent = '₹' + inrFormatter.format(avgDaily) + ' / day';
-      document.getElementById('insightTargetDailyCap').textContent = '₹' + inrFormatter.format(dailyCap) + ' / day';
-      document.getElementById('insightProjectedOutflow').textContent = '₹' + inrFormatter.format(projectedOutflow);
-      document.getElementById('insightProjectedSurplus').textContent = '₹' + inrFormatter.format(projectedSurplus);
-      document.getElementById('insightCycleProgress').textContent = `Day ${cycle.elapsedDays} of ${cycle.totalDays} (${Math.round((cycle.elapsedDays/cycle.totalDays)*100)}%)`;
+      // Filter transactions for active insightsRange
+      const filteredTx = allTx.filter(tx => {
+        const d = getTxDateObj(tx);
+        if (!d) return false;
+        if (insightsRange === 'cycle') return d >= cycle.cycleStart && d < cycle.nextPayday;
+        if (insightsRange === 'prev') return d >= prevWin.prevStart && d <= prevWin.prevEnd;
+        return true;
+      });
 
-      const velocity = dailyCap > 0 ? (avgDaily / dailyCap).toFixed(2) : "1.00";
-      const burnEl = document.getElementById('insightBurnVelocity');
-      if (velocity <= 0.9) {
-        burnEl.textContent = `${velocity}x (Comfortable)`;
-        burnEl.style.color = 'var(--accent)';
-      } else if (velocity <= 1.1) {
-        burnEl.textContent = `${velocity}x (On Target)`;
-        burnEl.style.color = 'var(--cat-wants)';
+      // Exclude pure savings transfers when analyzing spending, but track bucket mix separately
+      const spendTx = filteredTx.filter(tx => tx.cat !== 'savings');
+      const totalSpendAmt = spendTx.reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0);
+      const needsAmt = filteredTx.filter(t => t.cat === 'needs').reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+      const wantsAmt = filteredTx.filter(t => t.cat === 'wants').reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+      const savingsAmt = filteredTx.filter(t => t.cat === 'savings').reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+      const totalLoggedAll = needsAmt + wantsAmt + savingsAmt;
+
+      // Exact label grouping (case-insensitive, trimmed)
+      const labelMap = {};
+      const clusterMap = {};
+      const dowTotals = [0, 0, 0, 0, 0, 0, 0]; // Sun..Sat
+      const dowCounts = [0, 0, 0, 0, 0, 0, 0];
+      const timeBuckets = { Morning: 0, Afternoon: 0, Evening: 0, Night: 0 };
+
+      spendTx.forEach(tx => {
+        const rawName = (tx.name || 'Expense').trim();
+        const key = rawName.toLowerCase();
+        const amt = parseFloat(tx.amount) || 0;
+        if (!labelMap[key]) labelMap[key] = { label: rawName, total: 0, count: 0, maxSingle: 0 };
+        labelMap[key].total += amt;
+        labelMap[key].count += 1;
+        if (amt > labelMap[key].maxSingle) labelMap[key].maxSingle = amt;
+
+        const cluster = classifyExpenseLabel(rawName, tx.cat);
+        if (!clusterMap[cluster]) clusterMap[cluster] = { name: cluster, total: 0, count: 0, labels: new Set() };
+        clusterMap[cluster].total += amt;
+        clusterMap[cluster].count += 1;
+        clusterMap[cluster].labels.add(labelMap[key].label);
+
+        const d = getTxDateObj(tx);
+        if (d) {
+          dowTotals[d.getDay()] += amt;
+          dowCounts[d.getDay()] += 1;
+          const hr = d.getHours();
+          if (hr >= 5 && hr < 12) timeBuckets.Morning += amt;
+          else if (hr >= 12 && hr < 17) timeBuckets.Afternoon += amt;
+          else if (hr >= 17 && hr < 21) timeBuckets.Evening += amt;
+          else timeBuckets.Night += amt;
+        }
+      });
+
+      const labelsBySpend = Object.values(labelMap).sort((a, b) => b.total - a.total);
+      const labelsByFreq = Object.values(labelMap).sort((a, b) => b.count - a.count || b.total - a.total);
+      const clustersBySpend = Object.values(clusterMap).sort((a, b) => b.total - a.total);
+
+      // Same-day cycle comparison (Current cycle Day N vs Last cycle Day N)
+      const elapsed = Math.max(1, cycle.elapsedDays);
+      const currSpendToDate = allTx
+        .filter(tx => {
+          const d = getTxDateObj(tx);
+          return d && d >= cycle.cycleStart && d < cycle.nextPayday && tx.cat !== 'savings';
+        })
+        .reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+
+      const prevSameDayCutoff = new Date(prevWin.prevStart.getTime() + (elapsed * 86400000));
+      const prevCycleTx = allTx.filter(tx => {
+        const d = getTxDateObj(tx);
+        return d && d >= prevWin.prevStart && d <= prevWin.prevEnd;
+      });
+      const prevSpendSamePeriod = prevCycleTx
+        .filter(tx => {
+          const d = getTxDateObj(tx);
+          return d && d < prevSameDayCutoff && tx.cat !== 'savings';
+        })
+        .reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+
+      const currLeft = userData.salary - currSpendToDate;
+      const hasPrevData = prevCycleTx.length > 0;
+      const prevLeft = hasPrevData ? (userData.salary - prevSpendSamePeriod) : null;
+      const leftDelta = prevLeft !== null ? (currLeft - prevLeft) : null;
+
+      // Update Card A: Same-day cycle check
+      document.getElementById('insCompareDayTag').textContent = `Day ${elapsed} of ${cycle.totalDays}`;
+      document.getElementById('insCompareCurrLeft').textContent = '₹' + inrFormatter.format(Math.round(currLeft));
+      document.getElementById('insCompareCurrSpent').textContent = `Spent ₹${inrFormatter.format(Math.round(currSpendToDate))}`;
+
+      const prevLeftEl = document.getElementById('insComparePrevLeft');
+      const prevSpentEl = document.getElementById('insComparePrevSpent');
+      const deltaEl = document.getElementById('insCompareDelta');
+
+      if (hasPrevData) {
+        prevLeftEl.textContent = '₹' + inrFormatter.format(Math.round(prevLeft));
+        prevSpentEl.textContent = `Spent ₹${inrFormatter.format(Math.round(prevSpendSamePeriod))} by Day ${elapsed}`;
+        if (leftDelta >= 0) {
+          deltaEl.textContent = `+₹${inrFormatter.format(Math.round(leftDelta))} more left`;
+          deltaEl.style.color = 'var(--accent)';
+        } else {
+          deltaEl.textContent = `-₹${inrFormatter.format(Math.round(Math.abs(leftDelta)))} less left`;
+          deltaEl.style.color = 'var(--danger)';
+        }
       } else {
-        burnEl.textContent = `${velocity}x (Accelerated)`;
-        burnEl.style.color = 'var(--danger)';
+        prevLeftEl.textContent = '—';
+        prevSpentEl.textContent = 'No expenses logged last cycle';
+        deltaEl.textContent = 'Available after 1 full cycle';
+        deltaEl.style.color = 'var(--text-dim)';
       }
 
-      let score = 85;
-      if (safePool < userData.salary * 0.2) score -= 25;
-      else if (safePool < userData.salary * 0.35) score -= 10;
-      if (userData.spent.wants > wantsBudget * (cycle.elapsedDays / cycle.totalDays)) score -= 15;
-      score = Math.max(20, Math.min(98, score));
+      const daysDiv = insightsRange === 'cycle' ? elapsed : (insightsRange === 'prev' ? prevWin.totalDays : Math.max(1, new Set(spendTx.map(t => { const d = getTxDateObj(t); return d ? d.toDateString() : ''; })).size));
+      const avgDaily = spendTx.length ? Math.round(totalSpendAmt / daysDiv) : 0;
+      document.getElementById('insAvgDailyVal').textContent = `₹${inrFormatter.format(avgDaily)} / day`;
+      const nPct = totalLoggedAll > 0 ? Math.round((needsAmt / totalLoggedAll) * 100) : 0;
+      const wPct = totalLoggedAll > 0 ? Math.round((wantsAmt / totalLoggedAll) * 100) : 0;
+      const sPct = totalLoggedAll > 0 ? Math.max(0, 100 - nPct - wPct) : 0;
+      document.getElementById('insBucketMixVal').textContent = `${nPct}% / ${wPct}% / ${sPct}%`;
 
-      document.getElementById('insightHealthScore').textContent = score;
-      const labelEl = document.getElementById('insightHealthLabel');
-      const descEl = document.getElementById('insightHealthDesc');
-      if (score >= 80) {
-        labelEl.textContent = "Optimal Pacing";
-        descEl.textContent = "Disciplined burn rate. 20% savings buffer fully protected.";
-      } else if (score >= 60) {
-        labelEl.textContent = "Moderate Burn";
-        descEl.textContent = "Discretionary spending is pacing close to your period limit.";
+      // Update Card B: Top Labels
+      document.getElementById('insTopLabelsCount').textContent = `${labelsBySpend.length} label${labelsBySpend.length === 1 ? '' : 's'}`;
+      const topLabelsEl = document.getElementById('insTopLabelsList');
+      if (labelsBySpend.length === 0) {
+        topLabelsEl.innerHTML = '<div style="padding:24px 0; text-align:center; color:var(--text-dim); font-size:13px;">No expenses recorded in this timeframe.</div>';
       } else {
-        labelEl.textContent = "Caution Pace";
-        descEl.textContent = "Wants expenditure is outpacing cycle days. Dial back by ₹200/day.";
+        const maxLabelAmt = labelsBySpend[0].total || 1;
+        topLabelsEl.innerHTML = labelsBySpend.slice(0, 6).map((item, idx) => {
+          const share = totalSpendAmt > 0 ? Math.round((item.total / totalSpendAmt) * 100) : 0;
+          const barW = Math.max(4, Math.round((item.total / maxLabelAmt) * 100));
+          const avgPer = Math.round(item.total / item.count);
+          return `
+            <div class="insight-rank-row ${idx === 0 ? 'is-top' : ''}">
+              <div class="insight-rank-top">
+                <div style="font-size:13px; font-weight:500; color:var(--text-main);">
+                  ${escHtmlSafe(item.label)} <span class="font-mono" style="font-size:11px; color:var(--text-dim); font-weight:400;">· ${item.count}x (₹${inrFormatter.format(avgPer)} avg)</span>
+                </div>
+                <div class="font-mono" style="font-size:13px; font-weight:500;">
+                  ₹${inrFormatter.format(Math.round(item.total))} <span style="font-size:11px; color:var(--text-dim);">(${share}%)</span>
+                </div>
+              </div>
+              <div class="insight-rank-bar-track">
+                <div class="insight-rank-bar-fill" style="width:${barW}%;"></div>
+              </div>
+            </div>`;
+        }).join('');
       }
 
-      const adviceEl = document.getElementById('insightSmartAdvice');
-      if (projectedSurplus >= userData.salary * 0.2) {
-        adviceEl.innerHTML = `<strong>Pacing Note:</strong> At your current pace of ₹${avgDaily}/day, you will close this cycle with an estimated <strong>₹${inrFormatter.format(projectedSurplus)} surplus</strong>.`;
+      // Update Card C: Smart Clusters & Habits
+      const topHabit = labelsByFreq[0];
+      document.getElementById('insTopHabitTag').textContent = topHabit ? `${topHabit.label} (${topHabit.count}x)` : '—';
+      const clusterEl = document.getElementById('insClusterList');
+      if (clustersBySpend.length === 0) {
+        clusterEl.innerHTML = '<div style="padding:24px 0; text-align:center; color:var(--text-dim); font-size:13px;">No clusters to show yet.</div>';
       } else {
-        adviceEl.innerHTML = `<strong>Pace Advisory:</strong> You have <strong>${cycle.daysLeft} days remaining</strong> until payday. Keeping your daily discretionary spend under ₹${dailyCap} will preserve your SIP savings target.`;
+        const maxClusAmt = clustersBySpend[0].total || 1;
+        clusterEl.innerHTML = clustersBySpend.slice(0, 5).map((cl, idx) => {
+          const share = totalSpendAmt > 0 ? Math.round((cl.total / totalSpendAmt) * 100) : 0;
+          const barW = Math.max(4, Math.round((cl.total / maxClusAmt) * 100));
+          const sampleLabels = Array.from(cl.labels).slice(0, 3).map(escHtmlSafe).join(', ');
+          return `
+            <div class="insight-rank-row ${idx === 0 ? 'is-top' : ''}">
+              <div class="insight-rank-top">
+                <div>
+                  <div style="font-size:13px; font-weight:500; color:var(--text-main);">${escHtmlSafe(cl.name)}</div>
+                  <div style="font-size:11px; color:var(--text-dim);">${sampleLabels} · ${cl.count} item${cl.count === 1 ? '' : 's'}</div>
+                </div>
+                <div class="font-mono" style="font-size:13px; font-weight:500;">
+                  ₹${inrFormatter.format(Math.round(cl.total))} <span style="font-size:11px; color:var(--text-dim);">(${share}%)</span>
+                </div>
+              </div>
+              <div class="insight-rank-bar-track">
+                <div class="insight-rank-bar-fill" style="width:${barW}%;"></div>
+              </div>
+            </div>`;
+        }).join('');
       }
+
+      // Update Card D: Day-of-Week & Time-of-Day
+      const dowNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const fullDowNames = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+      const orderIdx = [1, 2, 3, 4, 5, 6, 0]; // Mon..Sun
+      const maxDow = Math.max(...dowTotals, 1);
+      let peakDowIdx = 0;
+      for (let k = 1; k < 7; k++) if (dowTotals[k] > dowTotals[peakDowIdx]) peakDowIdx = k;
+
+      const dowChartEl = document.getElementById('insDowChart');
+      dowChartEl.innerHTML = orderIdx.map(di => {
+        const val = dowTotals[di];
+        const pctH = spendTx.length && val > 0 ? Math.max(8, Math.round((val / maxDow) * 100)) : 4;
+        const isPeak = spendTx.length > 0 && di === peakDowIdx && val > 0;
+        return `
+          <div class="dow-col" title="${fullDowNames[di]}: ₹${inrFormatter.format(Math.round(val))}">
+            <div class="dow-bar-wrap">
+              <div class="dow-bar ${isPeak ? 'is-peak' : ''}" style="height:${pctH}%;"></div>
+            </div>
+            <span class="dow-label" style="${isPeak ? 'color:var(--accent);' : ''}">${dowNames[di]}</span>
+          </div>`;
+      }).join('');
+
+      const weekendSpend = dowTotals[0] + dowTotals[6];
+      const weekdaySpend = totalSpendAmt - weekendSpend;
+      const wkndPct = totalSpendAmt > 0 ? Math.round((weekendSpend / totalSpendAmt) * 100) : 0;
+      const wkdyPct = totalSpendAmt > 0 ? (100 - wkndPct) : 0;
+      const peakTimeEntry = Object.entries(timeBuckets).sort((a, b) => b[1] - a[1])[0];
+
+      document.getElementById('insPeakDayTag').textContent = spendTx.length ? fullDowNames[peakDowIdx] : '—';
+      document.getElementById('insWeekendSplitVal').textContent = spendTx.length ? `${wkdyPct}% / ${wkndPct}%` : '—';
+      document.getElementById('insPeakTimeVal').textContent = spendTx.length && peakTimeEntry[1] > 0 ? `${peakTimeEntry[0]} (₹${inrFormatter.format(Math.round(peakTimeEntry[1]))})` : '—';
+      document.getElementById('insMostFrequentVal').textContent = topHabit ? `${topHabit.label} (${topHabit.count}x)` : '—';
+
+      // Build Wrapped Story Slides
+      const rangeLabel = insightsRange === 'cycle' ? 'this cycle' : (insightsRange === 'prev' ? 'last cycle' : 'all time');
+      if (spendTx.length === 0) {
+        wrappedSlides = [{
+          kicker: `Spending story · ${rangeLabel}`,
+          headline: `No expenses logged for ${rangeLabel} yet`,
+          heroStat: '₹0',
+          accent: false,
+          subtext: 'Add expenses with clear labels like Swiggy, Metro, or Chai and Traxpens will surface your top habits, peak days, and cycle-over-cycle balance.'
+        }];
+      } else {
+        const top1 = labelsBySpend[0];
+        const top1Share = totalSpendAmt > 0 ? Math.round((top1.total / totalSpendAmt) * 100) : 0;
+        const topCluster = clustersBySpend[0];
+        const topClShare = totalSpendAmt > 0 ? Math.round((topCluster.total / totalSpendAmt) * 100) : 0;
+
+        wrappedSlides = [
+          {
+            kicker: `01 · Biggest money magnet (${rangeLabel})`,
+            headline: `Most of your money went to ${top1.label}`,
+            heroStat: `₹${inrFormatter.format(Math.round(top1.total))}`,
+            accent: true,
+            subtext: `You logged "${top1.label}" ${top1.count} time${top1.count === 1 ? '' : 's'} — that is ${top1Share}% of your ₹${inrFormatter.format(Math.round(totalSpendAmt))} total spend, averaging ₹${inrFormatter.format(Math.round(top1.total / top1.count))} each time.`
+          },
+          {
+            kicker: `02 · Most repeated habit`,
+            headline: `You reached for ${topHabit.label} ${topHabit.count} time${topHabit.count === 1 ? '' : 's'}`,
+            heroStat: `${topHabit.count}x · ₹${inrFormatter.format(Math.round(topHabit.total))}`,
+            accent: false,
+            subtext: `Your most frequent label ${rangeLabel} was "${topHabit.label}", at an average of ₹${inrFormatter.format(Math.round(topHabit.total / topHabit.count))} per entry.`
+          },
+          {
+            kicker: `03 · Same-day cycle check (Day ${elapsed} of ${cycle.totalDays})`,
+            headline: hasPrevData
+              ? (leftDelta >= 0
+                ? `You have ₹${inrFormatter.format(Math.round(leftDelta))} more left than Day ${elapsed} last cycle`
+                : `You have ₹${inrFormatter.format(Math.round(Math.abs(leftDelta)))} less left than Day ${elapsed} last cycle`)
+              : `You have ₹${inrFormatter.format(Math.round(currLeft))} left on Day ${elapsed}`,
+            heroStat: `₹${inrFormatter.format(Math.round(currLeft))} left`,
+            accent: !hasPrevData || leftDelta >= 0,
+            subtext: hasPrevData
+              ? `By Day ${elapsed} this cycle you spent ₹${inrFormatter.format(Math.round(currSpendToDate))}, compared to ₹${inrFormatter.format(Math.round(prevSpendSamePeriod))} spent by Day ${elapsed} last cycle.`
+              : `Once you have transactions from a previous payday cycle, this card compares how much money you had left on the exact same day last cycle.`
+          },
+          {
+            kicker: `04 · Top spending cluster`,
+            headline: `${topCluster.name} took the largest slice`,
+            heroStat: `${topClShare}% · ₹${inrFormatter.format(Math.round(topCluster.total))}`,
+            accent: false,
+            subtext: `Grouped from labels like ${Array.from(topCluster.labels).slice(0, 3).join(', ')} across ${topCluster.count} transaction${topCluster.count === 1 ? '' : 's'}.`
+          },
+          {
+            kicker: `05 · Timing & rhythm`,
+            headline: `${fullDowNames[peakDowIdx]} are your heaviest spend days`,
+            heroStat: `₹${inrFormatter.format(Math.round(dowTotals[peakDowIdx]))}`,
+            accent: false,
+            subtext: `${wkndPct}% of your spending happens on weekends and ${wkdyPct}% on weekdays, with ${peakTimeEntry[0].toLowerCase()} being your peak spending window.`
+          }
+        ];
+      }
+
+      if (wrappedSlideIdx >= wrappedSlides.length) wrappedSlideIdx = 0;
+      renderWrappedSlide();
     }
 
     function updateInvestmentAllocations(savingsBudget) {
@@ -5852,19 +6235,16 @@
     function switchTab(tab) {
       document.getElementById('viewTabLedger').classList.add('hidden');
       document.getElementById('viewTabInsights').classList.add('hidden');
-      document.getElementById('viewTabEmi').classList.add('hidden');
       document.getElementById('viewTabInvest').classList.add('hidden');
       document.getElementById('viewTabSettings').classList.add('hidden');
 
       document.getElementById('deskTabLedger').classList.remove('active');
       document.getElementById('deskTabInsights').classList.remove('active');
-      document.getElementById('deskTabEmi').classList.remove('active');
       document.getElementById('deskTabInvest').classList.remove('active');
       document.getElementById('deskTabSettings').classList.remove('active');
 
       document.getElementById('mobTabLedger').classList.remove('active');
       document.getElementById('mobTabInsights').classList.remove('active');
-      document.getElementById('mobTabEmi').classList.remove('active');
       document.getElementById('mobTabInvest').classList.remove('active');
       document.getElementById('mobTabSettings').classList.remove('active');
 
@@ -5872,11 +6252,6 @@
         document.getElementById('viewTabInsights').classList.remove('hidden');
         document.getElementById('deskTabInsights').classList.add('active');
         document.getElementById('mobTabInsights').classList.add('active');
-      } else if (tab === 'emi') {
-        document.getElementById('viewTabEmi').classList.remove('hidden');
-        document.getElementById('deskTabEmi').classList.add('active');
-        document.getElementById('mobTabEmi').classList.add('active');
-        calculateEmiVerdict();
       } else if (tab === 'invest') {
         document.getElementById('viewTabInvest').classList.remove('hidden');
         document.getElementById('deskTabInvest').classList.add('active');
@@ -6911,6 +7286,9 @@
 
     // Window bindings
     window.switchTab = switchTab;
+    window.setInsightsRange = setInsightsRange;
+    window.stepWrappedSlide = stepWrappedSlide;
+    window.goToWrappedSlide = goToWrappedSlide;
     window.toggleAuthMode = toggleAuthMode;
     window.handleGoogleAuth = handleGoogleAuth;
     window.handleAuthSubmit = handleAuthSubmit;
